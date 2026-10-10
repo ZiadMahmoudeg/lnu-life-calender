@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { toDate } from "@/lib/dates";
-import { handle, intParam, ok, parseBody, qs } from "@/lib/http";
+import { ApiError, handle, intParam, ok, parseBody, qs } from "@/lib/http";
 import { assertCanOwn, ownerWhere, resolveOwner } from "@/lib/perms";
 import { eventInclude, serializeEvent } from "@/lib/serialize";
 import { emptyCounts, registrationCounts } from "@/lib/stats";
