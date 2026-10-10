@@ -25,11 +25,20 @@ const CT = {
 };
 const MD = { individual: 'فردي', team: 'فريق', both: 'فردي أو فريق' };
 
+const DEFAULT_CATEGORIES = [
+  { key: 'SCI',   label: 'علمي وتكنولوجي', color: '#0EA5E9' },
+  { key: 'SPORT', label: 'رياضي وبدني',    color: '#10B981' },
+  { key: 'CULT',  label: 'ثقافي وأدبي',    color: '#F59E0B' },
+  { key: 'ART',   label: 'فني ومسرحي',     color: '#A855F7' },
+  { key: 'VOL',   label: 'تطوعي وتنموي',   color: '#F43F5E' },
+  { key: 'BIZ',   label: 'ريادة أعمال',    color: '#0D9488' },
+];
+
 // حقول تتملى من السيرفر
 let ACTS  = [];  // events
 let NEWS  = [];  // news
 let GR    = [];  // groups
-let META  = { categories: [], participation: [], years: [], colleges: [] };
+let META  = { categories: DEFAULT_CATEGORIES, participation: [], years: [], colleges: [] };
 let ME    = null; // المستخدم المسجل (admin)
 
 /* ═══════════════════════ Date helpers ═══════════════════════ */
@@ -692,6 +701,11 @@ function exportPdf() {
    ════════════════════════════════════════ */
 async function evForm(id) {
   await loadOwners();
+  if (!META.categories || !META.categories.length) {
+    try { const m = await api('/meta'); if (m) META = m; } catch {}
+  }
+  const cats = (META.categories && META.categories.length) ? META.categories : DEFAULT_CATEGORIES;
+
   let a = {};
   if (id) {
     try { a = toUiEvent(await api('/admin/events/' + id)); } catch { a = {}; }
@@ -701,7 +715,7 @@ async function evForm(id) {
   form(id ? 'تعديل حدث' : 'إضافة حدث',
     fi('t', 'اسم الحدث', a.title || '') +
     '<div class="g2">' +
-    fs('c', 'التصنيف', META.categories.map(c => [c.key, c.label]), (a.cat || '').toUpperCase()) +
+    fs('c', 'التصنيف', cats.map(c => [c.key, c.label]), (a.cat || cats[0]?.key || '').toUpperCase()) +
     fi('d', 'التاريخ', a.date || '', 'date') +
     fi('s', 'من', a.start || '10:00', 'time') +
     fi('e', 'إلى', a.end || '12:00', 'time') +
