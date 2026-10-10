@@ -1049,7 +1049,10 @@ async function adm() {
    ADMIN – act() (event dispatcher)
    ════════════════════════════════════════ */
 async function act(c) {
-  const parts = c.split(':'), k = parts[0], i = parts[1] || '', j = parts[2] || '';
+  const parts = c.split(':');
+  const k = parts[0] || '';
+  const i = parts[1] || '';
+  const j = parts.slice(2).join(':'); // استرجاع باقي الـ ID بالكامل حتى لو فيه نقطتين أو غيره
 
   // ─── Login / Logout ───
   if (k === 'login') {
