@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  LEADER
+  LEADER2
+  ADMIN
+}
+
+enum Page {
+  DASH
+  EVENTS
+  NEWS
+  CLUBS
+  FAMILIES
+  REQUESTS
+  OFFICES
+  COLLEGES
+  USERS
+}
+
+enum Category {
+  SCI
+  SPORT
+  CULT
+  ART
+  VOL
+  BIZ
+}
+
+enum Participation {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+
+enum RegMode {
+  INDIVIDUAL
+  TEAM
+}
+
+enum RegStatus {
+  NEW
+  ACCEPTED
+  REJECTED
+}
+
+enum GroupType {
+  CLUB
+  FAMILY
+}
+
+model Office {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  createdAt DateTime    @default(now())
+  scopes    UserScope[]
+  events    Event[]
+  news      News[]
+  groups    Group[]
+}
+
+model College {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  createdAt DateTime    @default(now())
+  programs  Program[]
+  scopes    UserScope[]
+  events    Event[]
+  news      News[]
+  groups    Group[]
+}
+
+model Program {
+  id        String      @id @default(cuid())
+  name      String
+  collegeId String
+  college   College     @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  scopes    UserScope[]
+  events    Event[]
+  news      News[]
+  groups    Group[]
+
+  @@unique([collegeId, name])
+}
+
+model User {
+  id           String      @id @default(cuid())
+  title        String
+  name         String
+  username     String      @unique
+  passwordHash String
+  role         Role
+  pages        Page[]
+  active       Boolean     @default(true)
+  tokenVersion Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  scopes       UserScope[]
+  events       Event[]
+  news         News[]
+  groups       Group[]
+  audit        AuditLog[]
+}
+
+model UserScope {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  officeId  String?
+  office    Office?  @relation(fields: [officeId], references: [id], onDelete: Restrict)
+  collegeId String?
+  college   College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  programId String?
+  program   Program? @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+}
+
+model Event {
+  id               String         @id @default(cuid())
+  title            String
+  category         Category
+  date             DateTime       @db.Date
+  startTime        String
+  endTime          String
+  place            String
+  description      String
+  capacity         Int
+  mode             Participation  @default(INDIVIDUAL)
+  teamMin          Int?
+  teamMax          Int?
+  registrationOpen Boolean        @default(true)
+  ownerOfficeId    String?
+  ownerOffice      Office?        @relation(fields: [ownerOfficeId], references: [id], onDelete: Restrict)
+  ownerCollegeId   String?
+  ownerCollege     College?       @relation(fields: [ownerCollegeId], references: [id], onDelete: Restrict)
+  ownerProgramId   String?
+  ownerProgram     Program?       @relation(fields: [ownerProgramId], references: [id], onDelete: Restrict)
+  createdById      String
+  createdBy        User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  registrations    Registration[]
+  seats            Seat[]
+
+  @@index([date])
+  @@index([ownerOfficeId])
+  @@index([ownerCollegeId])
+  @@index([ownerProgramId])
+}
+
+model News {
+  id             String   @id @default(cuid())
+  title          String
+  body           String
+  ownerOfficeId  String?
+  ownerOffice    Office?  @relation(fields: [ownerOfficeId], references: [id], onDelete: Restrict)
+  ownerCollegeId String?
+  ownerCollege   College? @relation(fields: [ownerCollegeId], references: [id], onDelete: Restrict)
+  ownerProgramId String?
+  ownerProgram   Program? @relation(fields: [ownerProgramId], references: [id], onDelete: Restrict)
+  createdById    String
+  createdBy      User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([ownerOfficeId])
+  @@index([ownerCollegeId])
+  @@index([ownerProgramId])
+}
+
+model Group {
+  id             String    @id @default(cuid())
+  type           GroupType
+  name           String
+  head           String?
+  description    String
+  ownerOfficeId  String?
+  ownerOffice    Office?   @relation(fields: [ownerOfficeId], references: [id], onDelete: Restrict)
+  ownerCollegeId String?
+  ownerCollege   College?  @relation(fields: [ownerCollegeId], references: [id], onDelete: Restrict)
+  ownerProgramId String?
+  ownerProgram   Program?  @relation(fields: [ownerProgramId], references: [id], onDelete: Restrict)
+  createdById    String
+  createdBy      User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([type])
+  @@index([ownerOfficeId])
+  @@index([ownerCollegeId])
+  @@index([ownerProgramId])
+}
+
+model Registration {
+  id        String       @id @default(cuid())
+  code      String       @unique
+  eventId   String
+  event     Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  mode      RegMode
+  name      String
+  studentId String
+  email     String
+  phone     String
+  college   String
+  year      String
+  teamName  String?
+  note      String?
+  status    RegStatus    @default(NEW)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  members   TeamMember[]
+  seats     Seat[]
+
+  @@index([eventId, status])
+  @@index([studentId])
+  @@index([createdAt])
+}
+
+model TeamMember {
+  id             String       @id @default(cuid())
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  name           String
+  studentId      String
+}
+
+model Seat {
+  id             String       @id @default(cuid())
+  eventId        String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  studentId      String
+
+  @@unique([eventId, studentId])
+  @@index([registrationId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}

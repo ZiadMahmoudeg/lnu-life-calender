@@ -1,0 +1,60 @@
+import { Page } from "@/generated/prisma/enums";
+import { requirePage } from "@/lib/auth";
+import { audit } from "@/lib/audit";
+import { prisma } from "@/lib/db";
+import { toDate } from "@/lib/dates";
+import { handle, intParam, ok, parseBody, qs } from "@/lib/http";
+import { assertCanOwn, ownerWhere, resolveOwner } from "@/lib/perms";
+import { eventInclude, serializeEvent } from "@/lib/serialize";
+import { emptyCounts, registrationCounts } from "@/lib/stats";
+import { checkEventRules, eventCreate } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+// أحداث المستخدم فقط (الأدمن: نطاقه / الليدر: الكل) ومعاها عدد الطلبات لكل حدث
+export const GET = handle(async (req) => {
+  const user = await requirePage(req, Page.EVENTS, Page.REQUESTS, Page.DASH);
+  const rows = await prisma.event.findMany({
+    where: ownerWhere(user),
+    include: eventInclude,
+    orderBy: [{ date: "desc" }, { startTime: "asc" }],
+    take: intParam(qs(req).get("limit"), 300, 1, 500),
+  });
+  const counts = await registrationCounts(rows.map((r) => r.id));
+  return ok(rows.map((r) => ({ ...serializeEvent(r), registrations: counts[r.id] ?? emptyCounts() })));
+});
+
+export const POST = handle(async (req) => {
+  const user = await requirePage(req, Page.EVENTS);
+  const d = await parseBody(req, eventCreate);
+
+  const mode = d.mode ?? "INDIVIDUAL";
+  const teamMin = mode === "INDIVIDUAL" ? null : (d.teamMin ?? null);
+  const teamMax = mode === "INDIVIDUAL" ? null : (d.teamMax ?? null);
+  checkEventRules({ startTime: d.startTime, endTime: d.endTime, mode, teamMin, teamMax });
+
+  const owner = await resolveOwner(d.owner);
+  assertCanOwn(user, owner);
+
+  const e = await prisma.event.create({
+    data: {
+      title: d.title,
+      category: d.category,
+      date: toDate(d.date),
+      startTime: d.startTime,
+      endTime: d.endTime,
+      place: d.place,
+      description: d.description,
+      capacity: d.capacity,
+      mode,
+      teamMin,
+      teamMax,
+      registrationOpen: d.registrationOpen ?? true,
+      ...owner,
+      createdById: user.id,
+    },
+    include: eventInclude,
+  });
+  await audit(prisma, user.id, "CREATE", "Event", e.id, { title: e.title });
+  return ok({ ...serializeEvent(e), registrations: emptyCounts() }, 201);
+});

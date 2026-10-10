@@ -1,0 +1,76 @@
+import { prisma } from "@/lib/db";
+import { ApiError } from "@/lib/http";
+import { COOKIE_NAME, readCookie, verifySession } from "@/lib/session";
+import { Page, Role } from "@/generated/prisma/enums";
+
+export type AuthUser = {
+  id: string;
+  title: string;
+  name: string;
+  username: string;
+  role: Role;
+  pages: Page[];
+  scopes: { officeId: string | null; collegeId: string | null; programId: string | null }[];
+};
+
+export const fullName = (u: { title: string; name: string }) => `${u.title} ${u.name}`.trim();
+
+// ليدر وليدر ثانوي: نطاقهم كل الجهات. الأدمن: نطاقه المحدد فقط.
+export const isGlobal = (u: AuthUser) => u.role !== Role.ADMIN;
+
+export function canPage(u: AuthUser, page: Page) {
+  if (u.role === Role.LEADER) return true;
+  if (page === Page.USERS) return false; // إدارة المستخدمين للليدر فقط
+  return u.pages.includes(page);
+}
+
+export function assertSameOrigin(req: Request) {
+  const origin = req.headers.get("origin");
+  if (!origin) return;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  let originHost = "";
+  try {
+    originHost = new URL(origin).host;
+  } catch {}
+  if (originHost !== host) throw new ApiError(403, "BAD_ORIGIN", "طلب من مصدر غير مسموح");
+}
+
+export async function getUser(req: Request): Promise<AuthUser | null> {
+  const token = readCookie(req, COOKIE_NAME);
+  if (!token) return null;
+  const session = await verifySession(token);
+  if (!session) return null;
+
+  const u = await prisma.user.findUnique({
+    where: { id: session.userId },
+    include: { scopes: { select: { officeId: true, collegeId: true, programId: true } } },
+  });
+  // tokenVersion بيتغير لما الدور/الصلاحيات/الباسورد يتعدلوا، فالجلسة القديمة تبطل فوراً
+  if (!u || !u.active || u.tokenVersion !== session.tv) return null;
+
+  return {
+    id: u.id,
+    title: u.title,
+    name: u.name,
+    username: u.username,
+    role: u.role,
+    pages: u.pages,
+    scopes: u.scopes,
+  };
+}
+
+export async function requireUser(req: Request): Promise<AuthUser> {
+  const user = await getUser(req);
+  if (!user) throw new ApiError(401, "UNAUTHENTICATED", "لازم تسجل دخول الأول");
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) assertSameOrigin(req);
+  return user;
+}
+
+// بيطلب إن المستخدم يكون له صلاحية على واحدة على الأقل من الصفحات المذكورة
+export async function requirePage(req: Request, ...pages: Page[]): Promise<AuthUser> {
+  const user = await requireUser(req);
+  if (!pages.some((p) => canPage(user, p))) {
+    throw new ApiError(403, "FORBIDDEN", "ليس لديك صلاحية على هذه الصفحة");
+  }
+  return user;
+}

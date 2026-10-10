@@ -1,0 +1,115 @@
+@host = http://localhost:3000
+
+### 1) تسجيل دخول الليدر
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "leader", "password": "Admin12345" }
+
+### 2) أنا مين؟
+GET {{host}}/api/me
+
+### 3) الجهات المتاحة لي
+# @name owners
+GET {{host}}/api/admin/owners
+
+### 4) إنشاء حدث (بيستخدم أول جهة من الرد اللي فوق)
+# @name createEvent
+POST {{host}}/api/admin/events
+Content-Type: application/json
+
+{
+  "title": "مسابقة البرمجة الكبرى",
+  "category": "SCI",
+  "date": "2026-12-15",
+  "startTime": "10:00",
+  "endTime": "15:00",
+  "place": "القاعة الكبرى",
+  "description": "تحدي برمجي",
+  "capacity": 100,
+  "mode": "BOTH",
+  "teamMin": 2,
+  "teamMax": 4,
+  "owner": {
+    "kind": "{{owners.response.body.$.data[0].kind}}",
+    "id": "{{owners.response.body.$.data[0].id}}"
+  }
+}
+
+### 5) الأحداث العامة (من غير تسجيل دخول)
+GET {{host}}/api/events
+
+### 6) تسجيل طالب في الحدث
+# @name reg1
+POST {{host}}/api/registrations
+Content-Type: application/json
+
+{
+  "eventId": "{{createEvent.response.body.$.data.id}}",
+  "name": "أحمد محمد علي",
+  "studentId": "20230001",
+  "email": "ahmed@luxor.edu.eg",
+  "phone": "01012345678",
+  "college": "الهندسة",
+  "year": "الفرقة الأولى"
+}
+
+### 7) نفس الطالب مرة تانية (لازم 409 DUPLICATE_PARTICIPANT)
+POST {{host}}/api/registrations
+Content-Type: application/json
+
+{
+  "eventId": "{{createEvent.response.body.$.data.id}}",
+  "name": "أحمد محمد علي",
+  "studentId": "20230001",
+  "email": "ahmed@luxor.edu.eg",
+  "phone": "01012345678",
+  "college": "الهندسة",
+  "year": "الفرقة الأولى"
+}
+
+### 8) فريق من 3 طلاب
+POST {{host}}/api/registrations
+Content-Type: application/json
+
+{
+  "eventId": "{{createEvent.response.body.$.data.id}}",
+  "mode": "TEAM",
+  "teamName": "فريق النور",
+  "name": "منى سعيد حسن",
+  "studentId": "20230002",
+  "email": "mona@luxor.edu.eg",
+  "phone": "01112345678",
+  "college": "الحاسبات والذكاء الاصطناعي",
+  "year": "الفرقة الثانية",
+  "members": [
+    { "name": "يوسف خالد علي", "studentId": "20230003" },
+    { "name": "سارة محمود حسن", "studentId": "20230004" }
+  ]
+}
+
+### 9) المسجلين في الحدث (بتشوفهم كأدمن)
+GET {{host}}/api/admin/events/{{createEvent.response.body.$.data.id}}/registrations
+
+### 10) قفل التسجيل
+PATCH {{host}}/api/admin/events/{{createEvent.response.body.$.data.id}}
+Content-Type: application/json
+
+{ "registrationOpen": false }
+
+### 11) محاولة تسجيل بعد القفل (لازم 409 EVENT_CLOSED)
+POST {{host}}/api/registrations
+Content-Type: application/json
+
+{
+  "eventId": "{{createEvent.response.body.$.data.id}}",
+  "name": "طالب جديد ثلاثي",
+  "studentId": "20230099",
+  "email": "x@luxor.edu.eg",
+  "phone": "01212345678",
+  "college": "الهندسة",
+  "year": "الفرقة الأولى"
+}
+
+### 12) تصدير Excel (افتحه في المتصفح أو حمّله)
+GET {{host}}/api/admin/events/{{createEvent.response.body.$.data.id}}/export?format=xlsx
