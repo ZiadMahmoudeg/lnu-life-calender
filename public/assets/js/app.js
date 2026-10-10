@@ -1000,8 +1000,8 @@ async function adm() {
     r.innerHTML = `
       <div class="cd fm" style="max-width:380px;margin:40px auto">
         <b>دخول فريق الإدارة</b>
-        <input id="a-u" class="in" placeholder="اسم المستخدم" autocomplete="username">
-        <input id="a-pw" type="password" class="in" placeholder="كلمة المرور" autocomplete="current-password">
+        <input id="a-u" class="in" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <input id="a-pw" type="password" class="in" placeholder="كلمة المرور" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
         <button class="bt" data-a="login">دخول</button>
         <span id="a-e" class="er"></span>
       </div>`;
@@ -1053,15 +1053,30 @@ async function act(c) {
 
   // ─── Login / Logout ───
   if (k === 'login') {
+    const btn = $('[data-a="login"]');
+    const uInput = $('#a-u');
+    const pInput = $('#a-pw');
+    const uVal = uInput ? uInput.value.trim() : '';
+    const pVal = pInput ? pInput.value.trim() : '';
+
+    if (!uVal || !pVal) {
+      if ($('#a-e')) $('#a-e').textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور';
+      return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري التحقق...'; }
+    if ($('#a-e')) $('#a-e').textContent = '';
+
     try {
       const res = await api('/auth/login', {
         method: 'POST',
-        body: { username: $('#a-u').value.trim(), password: $('#a-pw').value },
+        body: { username: uVal, password: pVal },
       });
       ME = res.user ?? res;
       await adm();
     } catch (e) {
-      $('#a-e').textContent = e.message;
+      if ($('#a-e')) $('#a-e').textContent = e.message;
+      if (btn) { btn.disabled = false; btn.textContent = 'دخول'; }
     }
     return;
   }
