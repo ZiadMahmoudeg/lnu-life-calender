@@ -910,7 +910,9 @@ async function saveUser(id) {
   const er = [];
   if (!fv('n')) er.push('اكتب الاسم');
   if (!fv('u')) er.push('اكتب اسم المستخدم');
-  if (!id && !fv('w')) er.push('اكتب كلمة المرور');
+  const pw = fv('w');
+  if (!id && !pw) er.push('اكتب كلمة المرور للمستخدم الجديد');
+  if (pw && pw.length < 8) er.push('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
   if (er.length) return bad(er);
 
   const scopes = $$('#f-sc input:checked').map(x => {
@@ -927,7 +929,8 @@ async function saveUser(id) {
     title: fv('tt'), name: fv('n'), username: fv('u'),
     role: fv('r'), scopes, pages,
   };
-  if (fv('w')) body.password = fv('w');
+  // لا نرسل كلمة المرور إطلاقاً في حالة التعديل إذا كانت فارغة
+  if (pw) body.password = pw;
 
   try {
     if (id) await api('/admin/users/' + id, { method: 'PATCH', body });
