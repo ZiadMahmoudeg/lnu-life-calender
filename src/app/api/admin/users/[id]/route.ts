@@ -16,6 +16,12 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
   const { id } = await ctx.params;
   const ex = await prisma.user.findUnique({ where: { id }, include: userInclude });
   if (!ex) throw new ApiError(404, "NOT_FOUND", "المستخدم غير موجود");
+
+  // الليدر الثانوي لا يمكنه تعديل دور أو تعطيل الليدر الأساسي
+  if (me.role === "LEADER2" && ex.role === "LEADER") {
+    throw new ApiError(403, "LEADER_PROTECTED", "لا يمكن للليدر الثانوي تعديل حساب الليدر الأساسي");
+  }
+
   const p = await parseBody(req, userPatch);
 
   const role = p.role ?? ex.role;
@@ -66,6 +72,12 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   if (id === me.id) throw new ApiError(409, "SELF_DELETE", "لا يمكنك حذف حسابك");
   const ex = await prisma.user.findUnique({ where: { id } });
   if (!ex) throw new ApiError(404, "NOT_FOUND", "المستخدم غير موجود");
+
+  // الليدر الثانوي لا يمكنه حذف الليدر الأساسي أو أي ليدر ثانوي آخر
+  if (me.role === "LEADER2" && (ex.role === "LEADER" || ex.role === "LEADER2")) {
+    throw new ApiError(403, "LEADER_PROTECTED", "ليس لديك صلاحية لحذف الليدر الأساسي أو ليدر آخر");
+  }
+
   if (ex.role === "LEADER" && ex.active && (await otherActiveLeaders(id)) === 0) {
     throw new ApiError(409, "LAST_LEADER", "لازم يفضل ليدر فعّال واحد على الأقل");
   }

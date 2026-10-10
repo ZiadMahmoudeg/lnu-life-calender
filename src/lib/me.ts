@@ -16,7 +16,7 @@ export async function buildMe(user: AuthUser) {
   });
 
   const pages =
-    user.role === Role.LEADER ? Object.values(Page) : user.pages.filter((p) => p !== Page.USERS);
+    user.role === Role.LEADER || user.role === Role.LEADER2 ? Object.values(Page) : user.pages.filter((p) => p !== Page.USERS);
 
   return {
     id: user.id,

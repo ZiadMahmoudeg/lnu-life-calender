@@ -592,14 +592,25 @@ PGS.users = async () => {
       `<div class="fx" style="margin:12px 0"><button class="bt" data-a="ua:">+ إضافة مستخدم</button></div>` +
       tbl(
         ['المستخدم','اسم الدخول','الدور','النطاق',''],
-        rows.map(u =>
-          `<tr>
+        rows.map(u => {
+          const isMeLeader2 = ME?.role === 'LEADER2';
+          const isTargetLeader = u.role === 'LEADER';
+          const isTargetLeader2 = u.role === 'LEADER2';
+          const actions = [];
+          if (!isMeLeader2 || !isTargetLeader) {
+            actions.push(['ua:' + u.id, 'تعديل']);
+          }
+          if (!isMeLeader2 || (!isTargetLeader && !isTargetLeader2)) {
+            actions.push(['ud:' + u.id, 'حذف']);
+          }
+          return `<tr>
             <td>${E(u.title)} ${E(u.name)}</td>
             <td dir="ltr">${E(u.username)}</td>
             <td><span class="bd">${ROLES[u.role] || u.role}</span></td>
             <td>${u.global ? 'وصول كامل' : (u.scopes || []).map(s => `<span class="bd">${E(s.name)}</span>`).join(' ') || '—'}</td>
-            ${ac([['ua:' + u.id, 'تعديل'], ['ud:' + u.id, 'حذف']])}
-          </tr>`),
+            ${ac(actions)}
+          </tr>`;
+        }),
       );
   } catch (e) {
     $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;

@@ -19,8 +19,7 @@ export const fullName = (u: { title: string; name: string }) => `${u.title} ${u.
 export const isGlobal = (u: AuthUser) => u.role !== Role.ADMIN;
 
 export function canPage(u: AuthUser, page: Page) {
-  if (u.role === Role.LEADER) return true;
-  if (page === Page.USERS) return false; // إدارة المستخدمين للليدر فقط
+  if (u.role === Role.LEADER || u.role === Role.LEADER2) return true;
   return u.pages.includes(page);
 }
 
