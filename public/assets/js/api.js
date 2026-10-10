@@ -121,6 +121,8 @@ function toUiEvent(e) {
     closedReason:  e.closedReason,
     closedMessage: e.closedMessage,
     categoryLabel: e.categoryLabel,
+    categories: (e.categories || (e.category ? [e.category] : [])).map(c => String(c).toLowerCase()),
+    categoryLabels: e.categoryLabels || [e.categoryLabel],
 
     // منظم + مسؤول جاهزين من السيرفر
     org: e.organizer?.name || '',

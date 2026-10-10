@@ -36,12 +36,16 @@ export function serializeEvent(e: EventRow) {
   const seatsLeft = Math.max(0, e.capacity - seatsTaken);
   const date = toISODate(e.date);
   const closedReason = date < todayCairo() ? "PAST" : !e.registrationOpen ? "CLOSED" : seatsLeft < 1 ? "FULL" : null;
+  const allCats = e.categories && e.categories.length ? e.categories : [e.category];
   return {
     id: e.id,
     title: e.title,
     category: e.category,
-    categoryLabel: CATEGORY_META[e.category].label,
-    color: CATEGORY_META[e.category].color,
+    categories: allCats,
+    categoryLabel: allCats.map((c) => CATEGORY_META[c]?.label).filter(Boolean).join(" • "),
+    categoryLabels: allCats.map((c) => CATEGORY_META[c]?.label).filter(Boolean),
+    color: CATEGORY_META[e.category]?.color ?? "#0EA5E9",
+    colors: allCats.map((c) => CATEGORY_META[c]?.color).filter(Boolean),
     date,
     startTime: e.startTime,
     endTime: e.endTime,

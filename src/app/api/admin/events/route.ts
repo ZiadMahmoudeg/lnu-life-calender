@@ -36,10 +36,15 @@ export const POST = handle(async (req) => {
   const owner = await resolveOwner(d.owner);
   assertCanOwn(user, owner);
 
+  const catList = d.categories && d.categories.length ? d.categories : d.category ? [d.category] : [];
+  const primaryCat = catList[0] ?? d.category;
+  if (!primaryCat) throw new ApiError(400, "CATEGORY_REQUIRED", "اختر تصنيفاً واحداً على الأقل");
+
   const e = await prisma.event.create({
     data: {
       title: d.title,
-      category: d.category,
+      category: primaryCat,
+      categories: catList,
       date: toDate(d.date),
       startTime: d.startTime,
       endTime: d.endTime,

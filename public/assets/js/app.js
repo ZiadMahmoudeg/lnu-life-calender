@@ -73,8 +73,13 @@ const badge = a => {
 
 const row = (a, full) => {
   const color = a.color || (CT[a.cat] ? CT[a.cat][1] : '#999');
+  const catBadges = (a.categoryLabels || [a.categoryLabel || CT[a.cat]?.[0]])
+    .filter(Boolean)
+    .map(lbl => `<span class="bd" style="opacity:0.85;font-size:11px">${E(lbl)}</span>`)
+    .join(' ');
+
   return `<div class="cd rw" style="border-inline-start:4px solid ${color}">
-    <b>${E(a.title)}</b> ${badge(a)}
+    <b>${E(a.title)}</b> ${badge(a)} ${catBadges}
     <div class="mu sm">${t12(a.start)} - ${t12(a.end)} • ${E(a.place)}${full ? ' • ' + fl(a.date) : ''}</div>
     ${full ? `<p class="mu sm">${E(a.desc)}</p>
     <p class="mu sm">تنظيم: ${E(at(a).org)} — ${E(at(a).sup)}</p>` : ''}
@@ -723,10 +728,26 @@ async function evForm(id) {
   }
   const defOwner = a.organizer ? (a.organizer.kind + ':' + a.organizer.id) : (OWNERS[0] ? OWNERS[0].kind + ':' + OWNERS[0].id : '');
 
+  const curCats = (a.categories && a.categories.length)
+    ? a.categories.map(c => String(c).toUpperCase())
+    : (a.cat ? [String(a.cat).toUpperCase()] : [cats[0]?.key]);
+
+  const catCheckboxes = `<div class="fm" style="margin: 6px 0;">
+    <label class="sm" style="font-weight:700">التصنيفات (اختر من 1 إلى 3 تصنيفات كحد أقصى):</label>
+    <div id="f-cats" class="cb" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">
+      ${cats.map(c => `
+        <label class="op" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.05);padding:6px 12px;border-radius:8px;cursor:pointer">
+          <input type="checkbox" name="f-cat-item" value="${c.key}" ${curCats.includes(c.key) ? 'checked' : ''}>
+          <span>${E(c.label)}</span>
+        </label>
+      `).join('')}
+    </div>
+  </div>`;
+
   form(id ? 'تعديل حدث' : 'إضافة حدث',
     fi('t', 'اسم الحدث', a.title || '') +
+    catCheckboxes +
     '<div class="g2">' +
-    fs('c', 'التصنيف', cats.map(c => [c.key, c.label]), (a.cat || cats[0]?.key || '').toUpperCase()) +
     fi('d', 'التاريخ', a.date || '', 'date') +
     fi('s', 'من', a.start || '10:00', 'time') +
     fi('e', 'إلى', a.end || '12:00', 'time') +
@@ -752,11 +773,19 @@ async function saveEvent(id) {
   if (m !== 'INDIVIDUAL') {
     if (!(+fv('a') >= 2) || +fv('b') < +fv('a')) er.push('حدود الفريق غير صحيحة');
   }
+
+  const selectedCats = $$('#f-cats input[type="checkbox"]:checked').map(x => x.value);
+  if (!selectedCats.length) er.push('اختر تصنيفاً واحداً على الأقل');
+  if (selectedCats.length > 3) er.push('الحد الأقصى للتصنيفات هو 3');
+
   if (er.length) return bad(er);
 
   const owner = fvOwner();
   const body = {
-    title: fv('t'), category: fv('c'), date: fv('d'),
+    title: fv('t'),
+    category: selectedCats[0],
+    categories: selectedCats,
+    date: fv('d'),
     startTime: fv('s'), endTime: fv('e'), place: fv('p'),
     description: fv('x'), capacity: +fv('k'), mode: m,
     owner,
@@ -1078,11 +1107,12 @@ async function act(c) {
 
   // ─── Save (من داخل form) ───
   if (k === 'S') {
-    const [sk, sid] = i.split(':');
+    const sk = i;
+    const sid = j || '';
     if (sk === 'e')  { await saveEvent(sid); return; }
     if (sk === 'n')  { await saveNews(sid);  return; }
-    if (sk === 'gc') { await saveGrp('CLUB',   j || sid); return; }
-    if (sk === 'gf') { await saveGrp('FAMILY', j || sid); return; }
+    if (sk === 'gc') { await saveGrp('CLUB',   sid); return; }
+    if (sk === 'gf') { await saveGrp('FAMILY', sid); return; }
     if (sk === 'o')  { await saveOff(sid);  return; }
     if (sk === 'c')  { await saveCol(sid);  return; }
     if (sk === 'u')  { await saveUser(sid); return; }

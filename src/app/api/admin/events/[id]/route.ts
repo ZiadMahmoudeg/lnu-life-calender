@@ -81,11 +81,20 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
     owner = o;
   }
 
+  let newCategories = p.categories;
+  let newCategory = p.category;
+  if (newCategories && newCategories.length) {
+    newCategory = newCategories[0];
+  } else if (newCategory) {
+    newCategories = [newCategory];
+  }
+
   const e = await prisma.event.update({
     where: { id: ex.id },
     data: {
       title: p.title,
-      category: p.category,
+      category: newCategory,
+      categories: newCategories,
       date: p.date ? toDate(p.date) : undefined,
       startTime: p.startTime,
       endTime: p.endTime,

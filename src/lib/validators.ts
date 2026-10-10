@@ -61,7 +61,8 @@ export const contactSchema = z.object({
 // ───── admin: events / news / groups ─────
 export const eventBase = z.object({
   title: req("اكتب اسم الحدث", 150),
-  category: z.enum(Category, "التصنيف غير صحيح"),
+  category: z.enum(Category, "التصنيف غير صحيح").optional(),
+  categories: z.array(z.enum(Category, "التصنيف غير صحيح")).min(1, "اختر تصنيفاً واحداً على الأقل").max(3, "الحد الأقصى للتصنيفات هو 3").optional(),
   date: dateStr,
   startTime: timeStr,
   endTime: timeStr,

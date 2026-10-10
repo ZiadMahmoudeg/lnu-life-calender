@@ -28,7 +28,12 @@ export const GET = handle(async (req) => {
   if (f.from) date.gte = toDate(f.from);
   if (f.to) date.lte = toDate(f.to);
   if (date.gte || date.lte) where.date = date;
-  if (f.category) where.category = f.category;
+  if (f.category) {
+    where.OR = [
+      { category: f.category },
+      { categories: { has: f.category } },
+    ];
+  }
   // فلتر "فردي" بيشمل الأحداث اللي بتقبل الاثنين، وكذلك "فريق"
   if (f.mode) where.mode = { in: [f.mode, "BOTH"] };
   if (f.q) {
