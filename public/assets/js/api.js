@@ -133,6 +133,7 @@ function toUiEvent(e) {
 
     // registrations (موجودة في admin list فقط)
     registrations: e.registrations,
+    canManage: e.canManage !== undefined ? e.canManage : true,
   };
 }
 
@@ -148,6 +149,7 @@ function toUiNews(n) {
     org:   n.organizer?.name || '',
     sup:   n.supervisor      || '',
     organizer: n.organizer,
+    canManage: n.canManage !== undefined ? n.canManage : true,
   };
 }
 
@@ -164,5 +166,6 @@ function toUiGroup(g) {
     org:  g.organizer?.name || '',
     sup:  g.supervisor      || '',
     organizer: g.organizer,
+    canManage: g.canManage !== undefined ? g.canManage : true,
   };
 }

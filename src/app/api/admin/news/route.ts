@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { handle, intParam, ok, parseBody, qs } from "@/lib/http";
-import { assertCanOwn, ownerWhere, resolveOwner } from "@/lib/perms";
+import { assertCanOwn, ownerWhere, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
 import { serializeNews, withOwner } from "@/lib/serialize";
 import { newsInput } from "@/lib/validators";
 
@@ -12,12 +12,16 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (req) => {
   const user = await requirePage(req, Page.NEWS);
   const rows = await prisma.news.findMany({
-    where: ownerWhere(user),
     include: withOwner,
     orderBy: { createdAt: "desc" },
     take: intParam(qs(req).get("limit"), 100, 1, 300),
   });
-  return ok(rows.map(serializeNews));
+  return ok(
+    rows.map((r) => ({
+      ...serializeNews(r),
+      canManage: scopeAllows(user, rowOwner(r)),
+    })),
+  );
 });
 
 export const POST = handle(async (req) => {

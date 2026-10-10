@@ -4,7 +4,7 @@ import { canPage, requireUser, type AuthUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, qs } from "@/lib/http";
-import { assertCanOwn, ownerWhere, resolveOwner } from "@/lib/perms";
+import { assertCanOwn, ownerWhere, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
 import { serializeGroup, withOwner } from "@/lib/serialize";
 import { groupInput } from "@/lib/validators";
 
@@ -24,11 +24,16 @@ export const GET = handle(async (req) => {
     types = [type];
   }
   const rows = await prisma.group.findMany({
-    where: { AND: [ownerWhere(user), { type: { in: types } }] },
+    where: { type: { in: types } },
     include: withOwner,
     orderBy: [{ type: "asc" }, { name: "asc" }],
   });
-  return ok(rows.map(serializeGroup));
+  return ok(
+    rows.map((r) => ({
+      ...serializeGroup(r),
+      canManage: scopeAllows(user, rowOwner(r)),
+    })),
+  );
 });
 
 export const POST = handle(async (req) => {

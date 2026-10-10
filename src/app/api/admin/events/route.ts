@@ -4,24 +4,29 @@ import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { toDate } from "@/lib/dates";
 import { ApiError, handle, intParam, ok, parseBody, qs } from "@/lib/http";
-import { assertCanOwn, ownerWhere, resolveOwner } from "@/lib/perms";
+import { assertCanOwn, ownerWhere, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
 import { eventInclude, serializeEvent } from "@/lib/serialize";
 import { emptyCounts, registrationCounts } from "@/lib/stats";
 import { checkEventRules, eventCreate } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
 
-// أحداث المستخدم فقط (الأدمن: نطاقه / الليدر: الكل) ومعاها عدد الطلبات لكل حدث
+// عرض جميع الأحداث لجميع المسؤولين للاطلاع، مع تحديد إمكانية التعديل/الحذف حسب النطاق
 export const GET = handle(async (req) => {
   const user = await requirePage(req, Page.EVENTS, Page.REQUESTS, Page.DASH);
   const rows = await prisma.event.findMany({
-    where: ownerWhere(user),
     include: eventInclude,
     orderBy: [{ date: "desc" }, { startTime: "asc" }],
     take: intParam(qs(req).get("limit"), 300, 1, 500),
   });
   const counts = await registrationCounts(rows.map((r) => r.id));
-  return ok(rows.map((r) => ({ ...serializeEvent(r), registrations: counts[r.id] ?? emptyCounts() })));
+  return ok(
+    rows.map((r) => ({
+      ...serializeEvent(r),
+      canManage: scopeAllows(user, rowOwner(r)),
+      registrations: counts[r.id] ?? emptyCounts(),
+    })),
+  );
 });
 
 export const POST = handle(async (req) => {

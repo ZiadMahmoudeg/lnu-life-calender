@@ -45,6 +45,7 @@ let ME    = null; // المستخدم المسجل (admin)
 const p2  = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 const pd  = s => { const a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]); };
+
 const td  = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const ad  = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const wi  = d => (d.getDay() + 1) % 7;
@@ -398,7 +399,7 @@ const tbl = (h, r, e) =>
   </table></div>`;
 
 const ac = l =>
-  `<td class="ac">${l.map(([a, t]) => `<button data-a="${a}">${t}</button>`).join('')}</td>`;
+  `<td class="ac">${l.length ? l.map(([a, t]) => `<button data-a="${a}">${t}</button>`).join('') : '<span class="mu sm">عرض فقط</span>'}</td>`;
 
 const fi  = (k, l, v = '', t = 'text') =>
   `<label>${l}<input id="f-${k}" type="${t}" class="in" value="${E(v)}"></label>`;
@@ -489,8 +490,8 @@ PGS.events = async () => {
             <td>${E(at(a).sup)}</td>
             <td>${badge(a)}</td>
             <td>${a.seatsTaken ?? 0}/${a.cap}</td>
-            <td><button class="tg${a.open ? ' on' : ''}" data-a="tg:${a.id}" aria-label="تبديل التسجيل"><i></i></button> <span class="sm">${a.open ? 'مفتوح' : 'مغلق'}</span></td>
-            ${ac([['ev:' + a.id, 'المسجلون'], ['ea:' + a.id, 'تعديل'], ['ed:' + a.id, 'حذف']])}
+            <td><button class="tg${a.open ? ' on' : ''}" ${a.canManage ? `data-a="tg:${a.id}"` : 'disabled style="opacity:0.5;cursor:not-allowed" title="عرض فقط"'} aria-label="تبديل التسجيل"><i></i></button> <span class="sm">${a.open ? 'مفتوح' : 'مغلق'}</span></td>
+            ${ac(a.canManage ? [['ev:' + a.id, 'المسجلون'], ['ea:' + a.id, 'تعديل'], ['ed:' + a.id, 'حذف']] : [])}
           </tr>`),
       );
   } catch (e) {
@@ -511,7 +512,7 @@ PGS.news = async () => {
             <td>${E(n.title)}</td>
             <td>${fl(n.date)}</td>
             <td>${E(at(n).org)} — ${E(at(n).sup)}</td>
-            ${ac([['na:' + n.id, 'تعديل'], ['nd:' + n.id, 'حذف']])}
+            ${ac(n.canManage ? [['na:' + n.id, 'تعديل'], ['nd:' + n.id, 'حذف']] : [])}
           </tr>`),
       );
   } catch (e) {
@@ -537,7 +538,7 @@ PGS._grp = async (type) => {
             <td>${E(g.head)}</td>
             <td>${E(at(g).org)}</td>
             <td>${E(at(g).sup)}</td>
-            ${ac([['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']])}
+            ${ac(g.canManage ? [['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']] : [])}
           </tr>`),
       );
   } catch (e) {
@@ -548,9 +549,10 @@ PGS._grp = async (type) => {
 PGS.reqs = async () => {
   try {
     const evs = await api('/admin/events');
+    const myEvs = evs.filter(e => e.canManage !== false);
     $('#adm-b').innerHTML =
       '<p class="mu" style="margin-bottom:10px">اختر حدثاً لعرض المسجلين فيه وتصدير بياناتهم.</p>' +
-      renderEvCards(evs.map(toUiEvent));
+      renderEvCards(myEvs.map(toUiEvent));
   } catch (e) {
     $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;
   }
