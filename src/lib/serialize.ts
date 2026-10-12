@@ -97,6 +97,7 @@ export const serializeRegistration = (r: RegRow) => ({
   mode: r.mode,
   name: r.name,
   studentId: r.studentId,
+  nationalId: r.nationalId ?? "",
   email: r.email,
   phone: r.phone,
   college: r.college,

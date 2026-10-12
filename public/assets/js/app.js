@@ -218,11 +218,27 @@ function regInfo() {
   teamVis();
 }
 
+function validEgyptianNID(id) {
+  if (!/^\d{14}$/.test(id)) return false;
+  const c = id[0];
+  if (c !== '2' && c !== '3') return false;
+  const y = Number((c === '2' ? '19' : '20') + id.slice(1, 3));
+  const m = Number(id.slice(3, 5));
+  const d = Number(id.slice(5, 7));
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return false;
+  if (dt > new Date()) return false;
+  const gov = id.slice(7, 9);
+  const govs = ['01','02','03','04','11','12','13','14','15','16','17','18','19','21','22','23','24','25','26','27','28','29','31','32','33','34','35','88'];
+  return govs.includes(gov);
+}
+
 function teamVis() {
   const a = ACTS.find(x => x.id === $('#r-a')?.value);
   if (!$('#r-team')) return;
   $('#r-team').hidden = !(a && mode() === 'team');
-  if (a && $('#r-hint')) $('#r-hint').textContent = `أضف ${a.tmin - 1} إلى ${a.tmax - 1} عضواً آخرين، كل عضو في سطر بصيغة: الاسم - الرقم الجامعي`;
+  if (a && $('#r-hint')) $('#r-hint').textContent = `أضف ${a.tmin - 1} إلى ${a.tmax - 1} عضواً آخرين، كل عضو في سطر بصيغة: الاسم - الكود الجامعي`;
 }
 
 function reg(id) {
@@ -244,8 +260,9 @@ function reg(id) {
       <div id="r-mode"></div>
       <div class="g2">
         <label>الاسم الثلاثي<input id="r-n" class="in"></label>
-        <label>الرقم الجامعي<input id="r-s" class="in" inputmode="numeric"></label>
-        <label>البريد الجامعي<input id="r-e" type="email" class="in"></label>
+        <label>الكود الجامعي<input id="r-s" class="in" inputmode="numeric"></label>
+        <label>الرقم القومي (14 رقماً)<input id="r-nid" class="in" inputmode="numeric" maxlength="14"></label>
+        <label>البريد الإلكتروني<input id="r-e" type="email" class="in"></label>
         <label>رقم الموبايل<input id="r-p" class="in" inputmode="tel"></label>
         <label>الكلية<select id="r-c" class="in">${collegesOpts}</select></label>
         <label>الفرقة<select id="r-y" class="in">${yearsOpts}</select></label>
@@ -275,14 +292,16 @@ async function submit() {
   if (!a) { er.push('اختر النشاط أولاً'); }
   else if (!can(a)) { er.push(why(a)); }
 
-  const m  = a ? mode() : '';
-  const n  = v('r-n');
-  const s  = v('r-s');
-  const em = v('r-e');
-  const ph = v('r-p');
+  const m   = a ? mode() : '';
+  const n   = v('r-n');
+  const s   = v('r-s');
+  const nid = v('r-nid');
+  const em  = v('r-e');
+  const ph  = v('r-p');
 
   if (n.split(/\s+/).filter(Boolean).length < 3) er.push('اكتب الاسم ثلاثياً على الأقل');
-  if (!/^\d{6,14}$/.test(s))                      er.push('الرقم الجامعي غير صحيح (أرقام فقط)');
+  if (!/^\d{6,14}$/.test(s))                      er.push('الكود الجامعي غير صحيح (أرقام فقط)');
+  if (!validEgyptianNID(nid))                     er.push('الرقم القومي غير صحيح (يجب أن يتكون من 14 رقماً مصرياً صالحاً)');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))     er.push('البريد الإلكتروني غير صحيح');
   if (!/^01[0125]\d{8}$/.test(ph))                er.push('رقم الموبايل غير صحيح (11 رقماً يبدأ بـ 01)');
 
@@ -297,23 +316,24 @@ async function submit() {
     if (members.length < a.tmin - 1 || members.length > a.tmax - 1)
       er.push(`عدد الأعضاء الآخرين يجب أن يكون من ${a.tmin - 1} إلى ${a.tmax - 1}`);
     if (members.some(x => !x.name || !/^\d{6,14}$/.test(x.studentId)))
-      er.push('اكتب كل عضو بصيغة: الاسم - الرقم الجامعي (أرقام صحيحة)');
+      er.push('اكتب كل عضو بصيغة: الاسم - الكود الجامعي (أرقام صحيحة)');
     if (new Set([s, ...members.map(x => x.studentId)]).size < members.length + 1)
-      er.push('الأرقام الجامعية مكررة داخل الفريق');
+      er.push('الأكواد الجامعية مكررة داخل الفريق');
   }
 
   if (er.length) { $('#r-err').innerHTML = er.map(x => '• ' + E(x)).join('<br>'); return; }
 
   // بناء الـ body للسيرفر
   const body = {
-    eventId:   a.id,
-    name:      n,
-    studentId: s,
-    email:     em,
-    phone:     ph,
-    college:   v('r-c'),
-    year:      v('r-y'),
-    website:   '', // honeypot فاضي دايماً
+    eventId:    a.id,
+    name:       n,
+    studentId:  s,
+    nationalId: nid,
+    email:      em,
+    phone:      ph,
+    college:    v('r-c'),
+    year:       v('r-y'),
+    website:    '', // honeypot فاضي دايماً
   };
   // نبعت mode بس لو الحدث BOTH
   if (a.mode === 'both') body.mode = m.toUpperCase();
@@ -675,7 +695,7 @@ function evTbl(regs) {
   const q = (S.q || '').trim();
   const l = (regs || []).filter(x =>
     (!S.st || x.status === S.st) &&
-    (!q    || (x.name + x.studentId + x.code).includes(q)));
+    (!q    || (x.name + x.studentId + (x.nationalId || '') + x.code).includes(q)));
 
   const MD2 = { INDIVIDUAL: 'فردي', TEAM: 'فريق' };
   $('#ev-t').innerHTML = tbl(
@@ -683,7 +703,7 @@ function evTbl(regs) {
     l.map((x, i) =>
       `<tr>
         <td>${i + 1}</td>
-        <td>${E(x.name)}<br><span class="mu sm" dir="ltr">${E(x.studentId)}</span>
+        <td>${E(x.name)}<br><span class="mu sm" dir="ltr">كود: ${E(x.studentId)}${x.nationalId ? ` • قومي: ${E(x.nationalId)}` : ''}</span>
           ${x.mode === 'TEAM' ? `<br><span class="mu sm">الفريق: ${E(x.teamName)} — ${(x.members || []).map(m => E(m.name)).join('، ')}</span>` : ''}
         </td>
         <td>${E(x.college)}<br><span class="mu sm">${E(x.year)}</span></td>
@@ -726,7 +746,22 @@ async function evForm(id) {
 
   let a = {};
   if (id) {
-    try { a = toUiEvent(await api('/admin/events/' + id)); } catch { a = {}; }
+    try {
+      const res = await api('/admin/events/' + id);
+      a = toUiEvent(res);
+      if (a.canManage === false) {
+        toast('هذا الحدث خارج نطاق صلاحياتك ولا يمكنك تعديله', true);
+        return;
+      }
+    } catch (e) {
+      toast(e.message || 'هذا الحدث خارج نطاق صلاحياتك', true);
+      return;
+    }
+  } else {
+    if (!OWNERS.length) {
+      toast('ليس لديك صلاحية لإضافة أحداث في أي نطاق', true);
+      return;
+    }
   }
   const defOwner = a.organizer ? (a.organizer.kind + ':' + a.organizer.id) : (OWNERS[0] ? OWNERS[0].kind + ':' + OWNERS[0].id : '');
 
@@ -809,8 +844,19 @@ async function newsForm(id) {
     try {
       const rows = await api('/admin/news');
       const found = rows.find(x => x.id === id);
-      if (found) n = toUiNews(found);
+      if (found) {
+        n = toUiNews(found);
+        if (n.canManage === false) {
+          toast('هذا الخبر خارج نطاق صلاحياتك ولا يمكنك تعديله', true);
+          return;
+        }
+      }
     } catch {}
+  } else {
+    if (!OWNERS.length) {
+      toast('ليس لديك صلاحية لنشر أخبار في أي نطاق', true);
+      return;
+    }
   }
   const defOwner = n.organizer ? (n.organizer.kind + ':' + n.organizer.id) : (OWNERS[0] ? OWNERS[0].kind + ':' + OWNERS[0].id : '');
   form(id ? 'تعديل خبر' : 'نشر خبر',
@@ -838,8 +884,19 @@ async function grpForm(type, id) {
     try {
       const rows = await api('/admin/groups?type=' + type);
       const found = rows.find(x => x.id === id);
-      if (found) g = toUiGroup(found);
+      if (found) {
+        g = toUiGroup(found);
+        if (g.canManage === false) {
+          toast('هذا العنصر خارج نطاق صلاحياتك ولا يمكنك تعديله', true);
+          return;
+        }
+      }
     } catch {}
+  } else {
+    if (!OWNERS.length) {
+      toast('ليس لديك صلاحية لإضافة عناصر في أي نطاق', true);
+      return;
+    }
   }
   const lbl = type === 'CLUB' ? 'النادي' : 'الأسرة';
   const defOwner = g.organizer ? (g.organizer.kind + ':' + g.organizer.id) : (OWNERS[0] ? OWNERS[0].kind + ':' + OWNERS[0].id : '');
@@ -981,6 +1038,43 @@ async function saveUser(id) {
   } catch (e) { bad([e.message]); }
 }
 
+function changePasswordModal() {
+  modal(`
+    <h3>تغيير كلمة المرور</h3>
+    <div class="fm">
+      <label>كلمة المرور الحالية<input id="f-old-pw" type="password" class="in" autocomplete="current-password"></label>
+      <label>كلمة المرور الجديدة<input id="f-new-pw" type="password" class="in" autocomplete="new-password"></label>
+      <label>تأكيد كلمة المرور الجديدة<input id="f-conf-pw" type="password" class="in" autocomplete="new-password"></label>
+      <div id="f-pw-er" class="er"></div>
+      <button class="bt" data-a="S:cpw">حفظ كلمة المرور</button>
+    </div>
+  `);
+}
+
+async function saveChangePassword() {
+  const oldPw = $('#f-old-pw')?.value || '';
+  const newPw = $('#f-new-pw')?.value || '';
+  const confPw = $('#f-conf-pw')?.value || '';
+  const er = [];
+  if (!oldPw) er.push('أدخل كلمة المرور الحالية');
+  if (!newPw || newPw.length < 6) er.push('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+  if (newPw !== confPw) er.push('كلمتا المرور غير متطابقتين');
+  if (er.length) {
+    if ($('#f-pw-er')) $('#f-pw-er').innerHTML = er.join('<br>');
+    return;
+  }
+  try {
+    const res = await api('/me/password', {
+      method: 'POST',
+      body: { currentPassword: oldPw, newPassword: newPw },
+    });
+    close();
+    toast(res.message || 'تم تغيير كلمة المرور بنجاح');
+  } catch (e) {
+    if ($('#f-pw-er')) $('#f-pw-er').innerHTML = E(e.message);
+  }
+}
+
 /* ════════════════════════════════════════
    ADMIN – adm() main render
    ════════════════════════════════════════ */
@@ -1030,6 +1124,7 @@ async function adm() {
           return l.length ? `<div class="sg">${g ? `<small class="mu lb">${g}</small>` : ''}${l.map(item).join('')}</div>` : '';
         }).join('')}
         <div class="sg" style="margin-top:auto">
+          <button class="si" data-a="cpw"><span class="material-symbols-outlined">key</span><span class="lb">تغيير كلمة المرور</span></button>
           <button class="si" data-a="sbc"><span class="material-symbols-outlined">menu_open</span><span class="lb">تصغير القائمة</span></button>
           <button class="si" data-a="out"><span class="material-symbols-outlined">logout</span><span class="lb">خروج</span></button>
         </div>
@@ -1124,11 +1219,13 @@ async function act(c) {
   if (k === 'oa') { await offForm(i); return; }
   if (k === 'ca') { await colForm(i); return; }
   if (k === 'ua') { await userForm(i); return; }
+  if (k === 'cpw') { changePasswordModal(); return; }
 
   // ─── Save (من داخل form) ───
   if (k === 'S') {
     const sk = i;
     const sid = j || '';
+    if (sk === 'cpw') { await saveChangePassword(); return; }
     if (sk === 'e')  { await saveEvent(sid); return; }
     if (sk === 'n')  { await saveNews(sid);  return; }
     if (sk === 'gc') { await saveGrp('CLUB',   sid); return; }

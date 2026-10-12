@@ -45,7 +45,7 @@ export const GET = handle(async (req, ctx: IdCtx) => {
 
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("المسجلون", { views: [{ rightToLeft: true, state: "frozen", ySplit: 1 }] });
-  ws.columns = REG_HEADERS.map((header, i) => ({ header, key: `c${i}`, width: i === 10 ? 40 : i === 6 ? 28 : 18 }));
+  ws.columns = REG_HEADERS.map((header, i) => ({ header, key: `c${i}`, width: i === 11 ? 40 : i === 7 ? 28 : i === 4 ? 20 : 18 }));
   ws.getRow(1).font = { bold: true };
   for (const r of rows) ws.addRow(r.map(safeCell));
   const buf = await wb.xlsx.writeBuffer();

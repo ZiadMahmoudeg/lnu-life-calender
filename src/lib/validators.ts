@@ -11,7 +11,35 @@ export const dateStr = z
   .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "التاريخ غير صحيح");
 export const timeStr = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "الوقت غير صحيح");
 
-export const studentIdSchema = z.string().trim().regex(/^\d{6,14}$/, "الرقم الجامعي غير صحيح (أرقام فقط)");
+export const studentIdSchema = z.string().trim().regex(/^\d{6,14}$/, "الكود الجامعي غير صحيح (أرقام فقط)");
+
+const EGYPT_GOVS = new Set([
+  "01", "02", "03", "04", "11", "12", "13", "14", "15", "16", "17", "18", "19",
+  "21", "22", "23", "24", "25", "26", "27", "28", "29", "31", "32", "33", "34", "35", "88",
+]);
+
+export function isValidEgyptianNationalId(id: string): boolean {
+  if (!/^\d{14}$/.test(id)) return false;
+  const century = id[0];
+  if (century !== "2" && century !== "3") return false;
+  const year = Number((century === "2" ? "19" : "20") + id.slice(1, 3));
+  const month = Number(id.slice(3, 5));
+  const day = Number(id.slice(5, 7));
+  if (month < 1 || month > 12) return false;
+  if (day < 1 || day > 31) return false;
+  const d = new Date(year, month - 1, day);
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return false;
+  if (d > new Date()) return false;
+  const gov = id.slice(7, 9);
+  if (!EGYPT_GOVS.has(gov)) return false;
+  return true;
+}
+
+export const nationalIdSchema = z
+  .string()
+  .trim()
+  .refine(isValidEgyptianNationalId, "الرقم القومي غير صحيح (يجب أن يتكون من 14 رقماً مصرياً صالحاً)");
+
 export const personName = z
   .string()
   .trim()
@@ -36,6 +64,7 @@ export const registrationSchema = z.object({
   mode: z.enum(["INDIVIDUAL", "TEAM"]).optional(),
   name: personName,
   studentId: studentIdSchema,
+  nationalId: nationalIdSchema,
   email,
   phone,
   college: req("اختر الكلية", 100),

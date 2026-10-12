@@ -79,6 +79,7 @@ export async function createRegistration(input: RegistrationInput) {
           mode,
           name: input.name,
           studentId: input.studentId,
+          nationalId: input.nationalId,
           email: input.email,
           phone: input.phone,
           college: input.college,

@@ -208,8 +208,9 @@ model Registration {
   event     Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
   mode      RegMode
   name      String
-  studentId String
-  email     String
+  studentId  String
+  nationalId String?
+  email      String
   phone     String
   college   String
   year      String

@@ -2,7 +2,7 @@ import { REG_MODE_LABEL, STATUS_LABEL } from "@/lib/constants";
 import type { RegRow } from "@/lib/serialize";
 
 export const REG_HEADERS = [
-  "#", "رقم الطلب", "الاسم", "الرقم الجامعي", "الكلية", "الفرقة", "البريد", "الموبايل",
+  "#", "رقم الطلب", "الاسم", "الكود الجامعي", "الرقم القومي", "الكلية", "الفرقة", "البريد الإلكتروني", "الموبايل",
   "النوع", "اسم الفريق", "أعضاء الفريق", "الحالة", "تاريخ التقديم",
 ];
 
@@ -14,6 +14,7 @@ export function registrationRows(regs: RegRow[]): string[][] {
     r.code,
     r.name,
     r.studentId,
+    r.nationalId ?? "",
     r.college,
     r.year,
     r.email,
