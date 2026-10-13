@@ -79,11 +79,16 @@ const row = (a, full) => {
     .map(lbl => `<span class="bd" style="opacity:0.85;font-size:11px">${E(lbl)}</span>`)
     .join(' ');
 
+  const deadlineHtml = a.regEndDate
+    ? `<div class="mu sm" style="color:var(--primary, #006a72);font-weight:600">آخر موعد للتسجيل: ${fl(a.regEndDate)}${a.regEndTime ? ' الساعة ' + t12(a.regEndTime) : ''}</div>`
+    : '';
+
   return `<div class="cd rw" style="border-inline-start:4px solid ${color}">
     <b>${E(a.title)}</b> ${badge(a)} ${catBadges}
     <div class="mu sm">${t12(a.start)} - ${t12(a.end)} • ${E(a.place)}${full ? ' • ' + fl(a.date) : ''}</div>
     ${full ? `<p class="mu sm">${E(a.desc)}</p>
     <p class="mu sm">تنظيم: ${E(at(a).org)} — ${E(at(a).sup)}</p>` : ''}
+    ${deadlineHtml}
     <div class="fx">
       ${can(a)
         ? `<a class="bt sb" href="register.html?id=${a.id}">سجّل</a>
@@ -204,9 +209,10 @@ function regInfo() {
   const a = ACTS.find(x => x.id === $('#r-a')?.value);
   const i = $('#r-info'), m = $('#r-mode');
   if (!a) { if(i) i.innerHTML = ''; if(m) m.innerHTML = ''; $('#r-team') && ($('#r-team').hidden = true); return; }
+  const deadlineInfo = a.regEndDate ? ` • <span style="color:var(--primary, #006a72);font-weight:600">آخر موعد للتسجيل: ${fl(a.regEndDate)}${a.regEndTime ? ' ' + t12(a.regEndTime) : ''}</span>` : '';
   if(i) i.innerHTML = `<div class="cd rw"><b>${E(a.title)}</b> ${badge(a)}
     <div class="mu sm">${fl(a.date)} • ${t12(a.start)} - ${t12(a.end)} • ${E(a.place)}</div>
-    <div class="mu sm">المنظم: ${E(at(a).org)} • المسؤول: ${E(at(a).sup)} • متبقي ${a.seatsLeft} مقعد</div>
+    <div class="mu sm">المنظم: ${E(at(a).org)} • المسؤول: ${E(at(a).sup)} • متبقي ${a.seatsLeft} مقعد${deadlineInfo}</div>
   </div>`;
   if(m) m.innerHTML = a.mode === 'both'
     ? `<div class="mu sm">نوع المشاركة (هذا النشاط يقبل الاثنين):</div>
@@ -390,22 +396,26 @@ const PAGE_MAP = {
   CLUBS: 'clubs', FAMILIES: 'families',
   REQUESTS: 'reqs', OFFICES: 'offices',
   COLLEGES: 'colleges', USERS: 'users',
+  PROFILE: 'profile',
 };
 const PG = [
   ['dash','المؤشرات'], ['events','الأحداث'], ['news','الأخبار'],
   ['clubs','الأندية'], ['families','الأسر'], ['reqs','الطلبات'],
   ['offices','المكاتب'], ['colleges','الكليات والبرامج'], ['users','المستخدمون والصلاحيات'],
+  ['profile','الصفحة الشخصية'],
 ];
 const ICO = {
   dash:'dashboard', events:'event', news:'newspaper',
   clubs:'groups', families:'diversity_3', reqs:'how_to_reg',
   offices:'apartment', colleges:'school', users:'manage_accounts',
+  profile:'person',
 };
 const GRP = [
   ['', ['dash']],
   ['المحتوى', ['events','news','clubs','families']],
   ['المتابعة', ['reqs']],
   ['الإدارة', ['offices','colleges','users']],
+  ['الحساب', ['profile']],
 ];
 const ROLES = { LEADER: 'ليدر', LEADER2: 'ليدر ثانوي', ADMIN: 'أدمن' };
 const ST    = { NEW: 'جديد', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
@@ -484,6 +494,7 @@ function renderEvCards(evs) {
     return `<button class="cd rw ec" data-a="ev:${a.id}">
       <b>${E(a.title)}</b>
       <span class="mu sm">${fl(a.date)} • ${E(at(a).org)}</span>
+      ${a.regEndDate ? `<span class="mu sm" style="font-size:11px;color:var(--primary, #006a72)">آخر موعد: ${fl(a.regEndDate)}${a.regEndTime ? ' ' + t12(a.regEndTime) : ''}</span>` : ''}
       <span class="fx">
         <span class="bd">${rs.total ?? 0} طلب</span>
         ${rs.NEW ? `<span class="bd nw">${rs.NEW} جديد</span>` : ''}
@@ -499,7 +510,10 @@ PGS.events = async () => {
     const rows = await api('/admin/events');
     const evs  = rows.map(toUiEvent);
     $('#adm-b').innerHTML =
-      `<div class="fx" style="margin:12px 0"><button class="bt" data-a="ea:">+ إضافة حدث</button></div>` +
+      `<div class="fx" style="margin:12px 0;gap:8px">
+        <button class="bt" data-a="ea:">+ إضافة حدث</button>
+        <button type="button" class="bt b2" data-rp="open">استخراج تقرير</button>
+      </div>` +
       tbl(
         ['الحدث','التاريخ','الجهة','المسؤول','النوع','المقاعد','التسجيل',''],
         evs.sort(srt).map(a =>
@@ -571,7 +585,10 @@ PGS.reqs = async () => {
     const evs = await api('/admin/events');
     const myEvs = evs.filter(e => e.canManage !== false);
     $('#adm-b').innerHTML =
-      '<p class="mu" style="margin-bottom:10px">اختر حدثاً لعرض المسجلين فيه وتصدير بياناتهم.</p>' +
+      `<div class="fx" style="margin-bottom:12px;align-items:center;justify-content:space-between;gap:8px">
+        <p class="mu" style="margin:0">اختر حدثاً لعرض المسجلين فيه وتصدير بياناتهم.</p>
+        <button type="button" class="bt b2" data-rq="open">استخراج تقرير الطلبات</button>
+      </div>` +
       renderEvCards(myEvs.map(toUiEvent));
   } catch (e) {
     $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;
@@ -644,6 +661,79 @@ PGS.users = async () => {
   }
 };
 
+PGS.profile = async () => {
+  if (!ME) return;
+  const isGlobal = !!ME.global;
+  const roleName = ROLES[ME.role] || ME.role;
+  const nm = Object.fromEntries(PG);
+
+  const myPages = (ME.pages || []).map(p => PAGE_MAP[p] || p.toLowerCase()).filter(p => p !== 'profile');
+  const pagesHtml = myPages.length
+    ? myPages.map(p => `<span class="bd" style="font-size:13px;padding:4px 10px">${E(nm[p] || p)}</span>`).join(' ')
+    : '<span class="mu">لا توجد صفحات مخصصة</span>';
+
+  let scopesHtml = '';
+  if (isGlobal) {
+    scopesHtml = '<span class="bd" style="background:#e0f2fe;color:#0369a1;font-size:13px;padding:4px 10px;font-weight:700">صلاحية عامة (كامل الجامعة والوحدات التابعة)</span>';
+  } else if (ME.scopes && ME.scopes.length) {
+    scopesHtml = ME.scopes.map(s => `<span class="bd" style="font-size:13px;padding:4px 10px">${E(s.name)}</span>`).join(' ');
+  } else {
+    scopesHtml = '<span class="mu">لا توجد نطاقات محددة</span>';
+  }
+
+  $('#adm-b').innerHTML = `
+    <div class="cd fm" style="max-width:760px;margin:12px 0;padding:24px">
+      <div class="fx" style="align-items:center;gap:16px;margin-bottom:20px;border-bottom:1px solid rgba(0,0,0,0.08);padding-bottom:16px">
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--primary, #006a72);color:#fff;display:flex;align-items:center;justify-content:center">
+          <span class="material-symbols-outlined" style="font-size:32px">person</span>
+        </div>
+        <div>
+          <h2 style="margin:0 0 4px;font-size:20px;font-weight:700">${E(ME.fullName || (ME.title + ' ' + ME.name))}</h2>
+          <div class="fx" style="gap:8px;align-items:center">
+            <span class="mu sm" dir="ltr">@${E(ME.username)}</span>
+            <span class="bd" style="background:#fef3c7;color:#92400e;font-size:12px">${roleName}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:16px;margin-bottom:20px">
+        <div class="cd rw" style="margin:0;background:rgba(0,0,0,0.02)">
+          <span class="mu sm" style="font-weight:700;display:block;margin-bottom:4px">الاسم الكامل واللقب</span>
+          <b>${E(ME.title || '')} ${E(ME.name || '')}</b>
+        </div>
+        <div class="cd rw" style="margin:0;background:rgba(0,0,0,0.02)">
+          <span class="mu sm" style="font-weight:700;display:block;margin-bottom:4px">اسم المستخدم</span>
+          <b dir="ltr">${E(ME.username)}</b>
+        </div>
+        <div class="cd rw" style="margin:0;background:rgba(0,0,0,0.02)">
+          <span class="mu sm" style="font-weight:700;display:block;margin-bottom:4px">الدور الإداري</span>
+          <b>${roleName}</b>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <b class="sm" style="display:block;margin-bottom:8px;font-weight:700">النطاق والجهات التابع لها:</b>
+        <div class="fx" style="flex-wrap:wrap;gap:8px">
+          ${scopesHtml}
+        </div>
+      </div>
+
+      <div style="margin-bottom:24px">
+        <b class="sm" style="display:block;margin-bottom:8px;font-weight:700">الصفحات والصلاحيات المسموح بها:</b>
+        <div class="fx" style="flex-wrap:wrap;gap:8px">
+          ${pagesHtml}
+        </div>
+      </div>
+
+      <div class="fx" style="border-top:1px solid rgba(0,0,0,0.08);padding-top:16px">
+        <button class="bt" data-a="cpw" style="display:inline-flex;align-items:center;gap:6px">
+          <span class="material-symbols-outlined" style="font-size:18px">key</span>
+          تغيير كلمة المرور
+        </button>
+      </div>
+    </div>`;
+};
+
 /* ════════════════════════════════════════
    ADMIN – evView (مسجلو الحدث)
    ════════════════════════════════════════ */
@@ -667,7 +757,7 @@ async function evView() {
         <div>
           <h2 style="font-size:20px;font-weight:700">${E(a?.title)}</h2>
           <div class="mu sm">${a ? fl(a.date) + ' • ' + t12(a.start) + ' - ' + t12(a.end) + ' • ' + E(a.place) : ''}</div>
-          <div class="mu sm">${a ? E(at(a).org) + ' — ' + E(at(a).sup) : ''}</div>
+          <div class="mu sm">${a ? E(at(a).org) + ' — ' + E(at(a).sup) : ''}${a?.regEndDate ? ` • <span style="color:var(--primary, #006a72);font-weight:600">آخر موعد للتسجيل: ${fl(a.regEndDate)}${a.regEndTime ? ' ' + t12(a.regEndTime) : ''}</span>` : ''}</div>
         </div>
         <div class="fx">
           <span class="sm">التسجيل ${a?.open ? 'مفتوح' : 'مغلق'}</span>
@@ -791,6 +881,10 @@ async function evForm(id) {
     fi('p', 'المكان', a.place || '') +
     fi('k', 'السعة', a.cap || 50, 'number') +
     '</div>' +
+    '<div class="g2">' +
+    fi('rd', 'تاريخ انتهاء التسجيل (اختياري)', a.regEndDate || '', 'date') +
+    fi('re', 'وقت انتهاء التسجيل (اختياري)', a.regEndTime || '', 'time') +
+    '</div>' +
     foOwner(defOwner) +
     fs('m', 'نوع المشاركة', [['INDIVIDUAL','فردي'],['TEAM','فريق فقط'],['BOTH','فردي أو فريق']], (a.mode || 'individual').toUpperCase()) +
     `<div id="f-tm" class="g2"${(a.mode || 'individual') === 'individual' ? ' hidden' : ''}>` +
@@ -811,6 +905,12 @@ async function saveEvent(id) {
     if (!(+fv('a') >= 2) || +fv('b') < +fv('a')) er.push('حدود الفريق غير صحيحة');
   }
 
+  const regEndDate = fv('rd') || undefined;
+  const regEndTime = fv('re') || undefined;
+  if (regEndDate && fv('d') && regEndDate > fv('d')) {
+    er.push('تاريخ انتهاء التسجيل لا يمكن أن يكون بعد تاريخ الحدث');
+  }
+
   const selectedCats = $$('#f-cats input[type="checkbox"]:checked').map(x => x.value);
   if (!selectedCats.length) er.push('اختر تصنيفاً واحداً على الأقل');
   if (selectedCats.length > 3) er.push('الحد الأقصى للتصنيفات هو 3');
@@ -825,6 +925,8 @@ async function saveEvent(id) {
     date: fv('d'),
     startTime: fv('s'), endTime: fv('e'), place: fv('p'),
     description: fv('x'), capacity: +fv('k'), mode: m,
+    regEndDate: regEndDate || null,
+    regEndTime: regEndTime || null,
     owner,
     registrationOpen: true,
   };
@@ -979,7 +1081,7 @@ async function userForm(id) {
     } catch {}
   }
 
-  const allPages = PG.filter(p => p[0] !== 'users');
+  const allPages = PG.filter(p => p[0] !== 'users' && p[0] !== 'profile');
   const cb = (bid, items, selected) =>
     `<div id="${bid}" class="cb">${items.map(([v, t]) =>
       `<label class="op"><input type="checkbox" value="${v}"${selected.includes(v) ? ' checked' : ''}> ${E(t)}</label>`
@@ -987,8 +1089,9 @@ async function userForm(id) {
 
   // نحوّل scopes لـ "kind:id" عشان الـ checkbox
   const selScopes = (u.scopes || []).map(s => s.kind + ':' + s.id);
-  // نحوّل pages لـ lowercase
-  const selPages  = (u.pages  || []).map(p => PAGE_MAP[p] || p.toLowerCase());
+  // نحوّل pages لـ lowercase مع عدم إضافة صفحة الطلبات افتراضياً
+  const defPages = ['dash', 'events', 'news', 'clubs', 'families'];
+  const selPages  = (u.pages && u.pages.length) ? u.pages.map(p => PAGE_MAP[p] || p.toLowerCase()) : (id ? [] : defPages);
 
   form(id ? 'تعديل مستخدم' : 'إضافة مستخدم',
     '<div class="g2">' +
@@ -1106,8 +1209,9 @@ async function adm() {
 
   // نحوّل pages من السيرفر (DASH, EVENTS…) للـ keys القديمة (dash, events…)
   const myPages = (ME.pages || []).map(p => PAGE_MAP[p] || p.toLowerCase());
+  if (!myPages.includes('profile')) myPages.push('profile');
   const pages   = PG.filter(p => myPages.includes(p[0]));
-  if (!pages.some(p => p[0] === S.tab)) S.tab = pages[0]?.[0] || '';
+  if (!pages.some(p => p[0] === S.tab)) S.tab = pages[0]?.[0] || 'profile';
 
   const nm    = Object.fromEntries(PG);
   const item  = k => `<button class="si${S.tab === k && !S.ev ? ' on' : ''}" data-a="t:${k}">
@@ -1118,12 +1222,13 @@ async function adm() {
   r.innerHTML = `
     <div class="adm${S.mini ? ' mini' : ''}${S.open ? ' open' : ''}">
       <aside class="sbar">
-        <div class="uc"><b>${E(ME.fullName || ME.name)}</b><span class="bd">${ROLES[ME.role] || ME.role}</span></div>
+        <div class="uc" data-a="t:profile" style="cursor:pointer" title="عرض الصفحة الشخصية"><b>${E(ME.fullName || ME.name)}</b><span class="bd">${ROLES[ME.role] || ME.role}</span></div>
         ${GRP.map(([g, ks]) => {
           const l = ks.filter(k => pages.some(p => p[0] === k));
           return l.length ? `<div class="sg">${g ? `<small class="mu lb">${g}</small>` : ''}${l.map(item).join('')}</div>` : '';
         }).join('')}
         <div class="sg" style="margin-top:auto">
+          <button class="si${S.tab === 'profile' && !S.ev ? ' on' : ''}" data-a="t:profile"><span class="material-symbols-outlined">person</span><span class="lb">الصفحة الشخصية</span></button>
           <button class="si" data-a="cpw"><span class="material-symbols-outlined">key</span><span class="lb">تغيير كلمة المرور</span></button>
           <button class="si" data-a="sbc"><span class="material-symbols-outlined">menu_open</span><span class="lb">تصغير القائمة</span></button>
           <button class="si" data-a="out"><span class="material-symbols-outlined">logout</span><span class="lb">خروج</span></button>
@@ -1314,6 +1419,464 @@ async function sendContact(btn) {
 }
 
 /* ════════════════════════════════════════
+   REPORTS – Scoped Reports (PDF / Word)
+   ════════════════════════════════════════ */
+const rpStyle = document.createElement('style');
+rpStyle.textContent = '.rp-box .op{display:flex;gap:8px;align-items:center;margin-top:6px}.rp-box select{margin-top:4px}.rp-box select:disabled{opacity:.5}';
+document.head.appendChild(rpStyle);
+
+const RPC = [
+  ['n','#'],['title','الحدث'],['date','التاريخ'],['time','الوقت'],
+  ['org','الجهة'],['mode','النوع'],['cap','السعة'],
+  ['requests','الطلبات'],['newReq','جديد'],['okReq','مقبول'],['noReq','مرفوض'],
+  ['participants','المشاركون (غير المرفوضين)'],['accepted','المشاركون المقبولون'],
+  ['left','المتبقي'],['open','التسجيل']
+];
+
+const RPT = [
+  ['events','عدد الأحداث'],['requests','إجمالي الطلبات'],['newReq','طلبات جديدة'],
+  ['okReq','طلبات مقبولة'],['noReq','طلبات مرفوضة'],['participants','إجمالي المشاركين'],
+  ['accepted','المشاركون المقبولون'],['capacity','إجمالي السعة']
+];
+
+let RP_CACHE = { cols: [], offs: [] };
+
+function rpMatch(a, s, u) {
+  if (s.type === 'all') {
+    return u.global || a.canManage !== false;
+  }
+  if (s.type === 'c') {
+    const org = a.organizer || {};
+    const match = (org.kind === 'college' && org.id === s.id) ||
+                  (org.kind === 'program' && (org.collegeId === s.id || (org.name && s.name && org.name.includes(s.name)))) ||
+                  (org.kind === 'program' && org.id === s.id);
+    return match && (u.global || a.canManage !== false);
+  }
+  if (s.type === 'o') {
+    const org = a.organizer || {};
+    return org.kind === 'office' && org.id === s.id && (u.global || a.canManage !== false);
+  }
+  return false;
+}
+
+function rpLabel(s, u) {
+  if (s.type === 'c') return s.name || 'الكلية';
+  if (s.type === 'o') return s.name || 'المكتب';
+  return 'الجامعة';
+}
+
+function rpData(u, s, actsList) {
+  const acts = actsList.filter(a => rpMatch(a, s, u)).sort(srt);
+  const events = acts.map((a, i) => {
+    const rs = a.registrations || {};
+    const totalReq = rs.total ?? 0;
+    const newReq = rs.NEW ?? 0;
+    const okReq = rs.ACCEPTED ?? 0;
+    const noReq = rs.REJECTED ?? 0;
+    const participants = Math.max(0, totalReq - noReq);
+    const accepted = a.seatsTaken ?? okReq;
+    const left = a.seatsLeft ?? Math.max(0, a.cap - accepted);
+    return {
+      n: i + 1,
+      title: a.title,
+      date: fl(a.date) + ' ' + pd(a.date).getFullYear(),
+      time: t12(a.start) + ' - ' + t12(a.end),
+      place: a.place,
+      org: a.org || (a.organizer?.name || ''),
+      sup: a.sup || '',
+      mode: MD[a.mode] || a.mode,
+      cap: a.cap,
+      requests: totalReq,
+      newReq,
+      okReq,
+      noReq,
+      participants,
+      accepted,
+      left,
+      open: a.open ? 'مفتوح' : 'مغلق',
+    };
+  });
+  const sum = k => events.reduce((t, e) => t + e[k], 0);
+  return {
+    title: 'تقرير متابعة الفعاليات والتسجيل',
+    scope: rpLabel(s, u),
+    scopeType: s.type,
+    scopeId: s.id || '',
+    generatedBy: u.fullName || u.name,
+    generatedAt: new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }),
+    totals: {
+      events: events.length,
+      requests: sum('requests'),
+      newReq: sum('newReq'),
+      okReq: sum('okReq'),
+      noReq: sum('noReq'),
+      participants: sum('participants'),
+      accepted: sum('accepted'),
+      capacity: sum('cap'),
+    },
+    events,
+  };
+}
+
+async function rpGetLogo() {
+  try {
+    const src = new URL('assets/img/logo.png', location.href).href;
+    const res = await fetch(src);
+    const blob = await res.blob();
+    const buffer = await blob.arrayBuffer();
+    const dataUrl = await new Promise(ok => {
+      const fr = new FileReader();
+      fr.onload = () => ok(fr.result);
+      fr.onerror = () => ok('');
+      fr.readAsDataURL(blob);
+    });
+    return { buffer, dataUrl };
+  } catch {
+    return { buffer: null, dataUrl: '' };
+  }
+}
+
+function rpSave(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function rpPdf(d, logoUrl) {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const w = f.contentWindow.document;
+  w.open();
+  w.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${E(d.title)} - ${E(d.scope)}</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;padding:4px}
+    .hd{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #006a72;padding-bottom:8px;margin-bottom:12px}
+    .hd img{height:46px;max-width:140px;object-fit:contain}
+    .hd-t{text-align:center;flex:1}
+    .hd-t h1{margin:0 0 3px;font-size:18px;color:#111}
+    .hd-t h2{margin:0 0 3px;font-size:13px;color:#006a72}
+    .hd-t p{margin:0;font-size:10px;color:#555}
+    .s{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    .s div{border:1px solid #999;border-radius:6px;padding:5px 8px;font-size:10px;background:#fafafa}
+    .s b{display:block;font-size:14px;color:#006a72}
+    table{border-collapse:collapse;width:100%;font-size:9px}
+    th,td{border:1px solid #999;padding:4px;text-align:right}
+    th{background:#e3f0f1;color:#111}
+    @page{size:A4 landscape;margin:8mm}
+  </style></head>
+  <body>
+    <div class="hd">
+      ${logoUrl ? `<img src="${logoUrl}" alt="شعار">` : '<div></div>'}
+      <div class="hd-t">
+        <h1>${E(d.title)}</h1>
+        <h2>نطاق التقرير: ${E(d.scope)}</h2>
+        <p>أعدّه: ${E(d.generatedBy)} • تاريخ الاستخراج: ${E(d.generatedAt)}</p>
+      </div>
+      ${logoUrl ? `<img src="${logoUrl}" alt="شعار">` : '<div></div>'}
+    </div>
+    <div class="s">${RPT.map(([k, l]) => `<div>${l}<b>${d.totals[k]}</b></div>`).join('')}</div>
+    <table>
+      <tr>${RPC.map(c => `<th>${c[1]}</th>`).join('')}</tr>
+      ${d.events.map(e => '<tr>' + RPC.map(c => `<td>${E(e[c[0]])}</td>`).join('') + '</tr>').join('')}
+    </table>
+  </body></html>`);
+  w.close();
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 300);
+}
+
+const rpLoadDocx = () => window.docx ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.js';
+  s.onload = ok; s.onerror = no;
+  document.head.appendChild(s);
+});
+
+async function rpDocx(d, logoBuffer) {
+  try { await rpLoadDocx(); } catch { return toast('تعذر تحميل مكتبة Word، استخدم PDF', true); }
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, PageOrientation, ImageRun, BorderStyle } = window.docx;
+  const BS = BorderStyle || { NONE: 'none', SINGLE: 'single' };
+  const noBorder = { style: BS.NONE, size: 0, color: 'auto' };
+  const cellBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+
+  const P = (t, o = {}, al) => new Paragraph({ bidirectional: true, alignment: al, spacing: { after: 60 }, children: [new TextRun({ text: String(t), rightToLeft: true, font: 'Arial', ...o })] });
+  const cell = (t, h) => new TableCell({ shading: h ? { type: ShadingType.CLEAR, fill: 'E3F0F1', color: 'auto' } : undefined, children: [P(t, { size: 16, bold: !!h })] });
+  const tb = (head, rows) => new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ tableHeader: true, children: head.map(h => cell(h, 1)) }), ...rows.map(r => new TableRow({ children: r.map(c => cell(c)) }))] });
+
+  const logoImg = (align) => logoBuffer ? [new Paragraph({ alignment: align, children: [new ImageRun({ data: logoBuffer, transformation: { width: 90, height: 40 } })] })] : [];
+
+  const headerTable = new Table({
+    visuallyRightToLeft: true,
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { top: noBorder, left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder, bottom: { style: BS.SINGLE, size: 12, color: '006A72' } },
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: cellBorders, children: logoImg(AlignmentType.RIGHT) }),
+          new TableCell({
+            width: { size: 60, type: WidthType.PERCENTAGE }, borders: cellBorders,
+            children: [
+              P(d.title, { size: 30, bold: true }, AlignmentType.CENTER),
+              P('نطاق التقرير: ' + d.scope, { size: 22, bold: true, color: '006A72' }, AlignmentType.CENTER),
+              P('أعدّه: ' + d.generatedBy + ' • تاريخ الاستخراج: ' + d.generatedAt, { size: 16 }, AlignmentType.CENTER)
+            ]
+          }),
+          new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: cellBorders, children: logoImg(AlignmentType.LEFT) })
+        ]
+      })
+    ]
+  });
+
+  const doc = new Document({
+    sections: [{
+      properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
+      children: [
+        headerTable,
+        P(' '),
+        P('ملخص الإحصائيات', { size: 24, bold: true }),
+        tb(RPT.map(x => x[1]), [RPT.map(x => d.totals[x[0]])]),
+        P(' '),
+        P('تفاصيل الفعاليات', { size: 24, bold: true }),
+        tb(RPC.map(c => c[1]), d.events.map(e => RPC.map(c => e[c[0]])))
+      ]
+    }]
+  });
+  rpSave(await Packer.toBlob(doc), 'events-report.docx');
+}
+
+async function rpModal() {
+  const u = ME;
+  if (!u) return;
+  const isGlobal = !!u.global;
+
+  let cols = [];
+  let offs = [];
+
+  if (isGlobal) {
+    try {
+      const [cList, oList] = await Promise.all([
+        api('/admin/colleges'),
+        api('/admin/offices'),
+      ]);
+      cols = (cList || []).map(c => ({ id: c.id, name: 'كلية ' + c.name }));
+      offs = (oList || []).map(o => ({ id: o.id, name: o.name }));
+    } catch {
+      cols = (META.colleges || []).map(c => ({ id: c.id, name: 'كلية ' + c.name }));
+      offs = [];
+    }
+  } else {
+    const scopes = u.scopes || [];
+    cols = scopes.filter(s => s.kind === 'college' || s.kind === 'program').map(s => ({ id: s.id, name: s.name, kind: s.kind }));
+    offs = scopes.filter(s => s.kind === 'office').map(s => ({ id: s.id, name: s.name }));
+  }
+
+  RP_CACHE = { cols, offs };
+
+  const hasCol = cols.length > 0;
+  const hasOff = offs.length > 0;
+  const defSc = isGlobal ? 'all' : (hasCol ? 'c' : (hasOff ? 'o' : ''));
+
+  const opt = l => l.map(x => `<option value="${E(x.id)}">${E(x.name)}</option>`).join('');
+
+  modal(`<div class="rp-box fm">
+    <h3>استخراج تقرير</h3>
+    <b class="sm">نطاق التقرير</b>
+    <label class="op">
+      <input type="radio" name="rp-sc" value="all" ${defSc === 'all' ? 'checked' : ''} ${isGlobal ? '' : 'disabled'}>
+      الجامعة ${!isGlobal ? '<span class="mu sm">(غير مصرح)</span>' : ''}
+    </label>
+    <label class="op">
+      <input type="radio" name="rp-sc" value="c" ${defSc === 'c' ? 'checked' : ''} ${hasCol ? '' : 'disabled'}>
+      الكلية
+    </label>
+    <select id="rp-col" class="in" ${defSc === 'c' ? '' : 'disabled'}>${opt(cols)}</select>
+    <label class="op">
+      <input type="radio" name="rp-sc" value="o" ${defSc === 'o' ? 'checked' : ''} ${hasOff ? '' : 'disabled'}>
+      المكتب
+    </label>
+    <select id="rp-off" class="in" ${defSc === 'o' ? '' : 'disabled'}>${opt(offs)}</select>
+
+    <b class="sm" style="margin-top:10px;display:block">صيغة التصدير</b>
+    <div class="fx">
+      <button type="button" class="bt" data-rp="pdf">تصدير PDF</button>
+      <button type="button" class="bt b2" data-rp="docx">تصدير Word (.docx)</button>
+    </div>
+    <div id="rp-er" class="er" style="margin-top:8px"></div>
+  </div>`);
+}
+
+function rpScope() {
+  const t = ($('[name=rp-sc]:checked') || {}).value || 'all';
+  const cEl = $('#rp-col');
+  const oEl = $('#rp-off');
+  let name = '';
+  if (t === 'c' && cEl && cEl.options[cEl.selectedIndex]) {
+    name = cEl.options[cEl.selectedIndex].text;
+  } else if (t === 'o' && oEl && oEl.options[oEl.selectedIndex]) {
+    name = oEl.options[oEl.selectedIndex].text;
+  }
+  return {
+    type: t,
+    id: t === 'c' ? cEl?.value : t === 'o' ? oEl?.value : '',
+    name,
+  };
+}
+
+async function rpRun(fmt, d) {
+  const logo = await rpGetLogo();
+  if (fmt === 'pdf') {
+    rpPdf(d, logo.dataUrl);
+  } else {
+    await rpDocx(d, logo.buffer);
+  }
+}
+
+/* ════════════════════════════════════════
+   REPORTS – Requests Report (PDF / Word)
+   ════════════════════════════════════════ */
+const RQC = [
+  ['n','#'],['title','الحدث'],['org','الجهة المسؤولة'],
+  ['cap','إجمالي المقاعد'],['req','الطلبات'],['nw','معلقة'],
+  ['ok','مقبولة'],['no','مرفوضة'],['taken','المقاعد المحجوزة'],
+  ['left','المقاعد المتبقية'],['pct','نسبة الإشغال']
+];
+const RQT = [
+  ['events','إجمالي الأحداث'],['cap','إجمالي السعة'],['req','إجمالي الطلبات'],
+  ['nw','الطلبات المعلقة'],['okP','المشاركون المقبولون'],['pct','نسبة الإشغال الكلية']
+];
+
+function rqData(u, evs) {
+  const events = evs.filter(a => u.global || a.canManage !== false).sort(srt).map((a, i) => {
+    const rs = a.registrations || {};
+    const req = rs.total ?? 0;
+    const nw = rs.NEW ?? 0;
+    const ok = rs.ACCEPTED ?? 0;
+    const no = rs.REJECTED ?? 0;
+    const taken = a.seatsTaken ?? 0;
+    const left = a.seatsLeft ?? Math.max(0, a.cap - taken);
+    return {
+      n: i + 1,
+      title: a.title,
+      org: (a.org || '') + (a.sup ? ' — ' + a.sup : ''),
+      cap: a.cap,
+      req,
+      nw,
+      ok,
+      no,
+      taken,
+      left,
+      pct: (a.cap ? Math.round(taken / a.cap * 100) : 0) + '%',
+      okP: ok,
+      tk: taken,
+    };
+  });
+  const sum = k => events.reduce((s, e) => s + e[k], 0);
+  const cap = sum('cap');
+  return {
+    title: 'تقرير طلبات التسجيل',
+    admin: u.fullName || u.name,
+    date: fl(iso(td())) + ' ' + td().getFullYear(),
+    totals: {
+      events: events.length,
+      cap,
+      req: sum('req'),
+      nw: sum('nw'),
+      okP: sum('okP'),
+      pct: (cap ? Math.round(sum('tk') / cap * 100) : 0) + '%',
+    },
+    events,
+  };
+}
+
+function rqPdf(d, logoUrl) {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const w = f.contentWindow.document;
+  const lg = logoUrl ? `<img src="${logoUrl}" style="height:48px;max-width:140px;object-fit:contain">` : '<div></div>';
+  w.open();
+  w.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${E(d.title)}</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;padding:4px}
+    .h{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #006a72;padding-bottom:8px;margin-bottom:12px}
+    .h div{text-align:center;flex:1}
+    h1{margin:0 0 4px;font-size:20px;color:#111}
+    .h p{margin:2px 0;font-size:11px;color:#555}
+    .s{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .s div{border:1px solid #999;border-radius:6px;padding:6px 10px;font-size:11px;background:#fafafa}
+    .s b{display:block;font-size:16px;color:#006a72}
+    table{border-collapse:collapse;width:100%;font-size:9px}
+    th,td{border:1px solid #999;padding:4px;text-align:right}
+    th{background:#e3f0f1;color:#111}
+    @page{size:A4 landscape;margin:10mm}
+  </style></head>
+  <body>
+    <div class="h">
+      ${lg}
+      <div>
+        <h1>${E(d.title)}</h1>
+        <p>أعدّه: ${E(d.admin)}</p>
+        <p>التاريخ: ${E(d.date)}</p>
+      </div>
+      ${lg}
+    </div>
+    <div class="s">${RQT.map(([k,l]) => `<div>${l}<b>${E(d.totals[k])}</b></div>`).join('')}</div>
+    <table>
+      <tr>${RQC.map(c => `<th>${c[1]}</th>`).join('')}</tr>
+      ${d.events.map(e => '<tr>' + RQC.map(c => `<td>${E(e[c[0]])}</td>`).join('') + '</tr>').join('')}
+    </table>
+  </body></html>`);
+  w.close();
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 300);
+}
+
+async function rqDocx(d) {
+  try { await rpLoadDocx(); } catch { return toast('تعذر تحميل مكتبة Word، استخدم PDF', true); }
+  const logo = await rpGetLogo();
+  const lg = logo.buffer;
+  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, PageOrientation, BorderStyle } = window.docx;
+  const BS = BorderStyle || { NONE: 'none', SINGLE: 'single' };
+  const nb = { style: BS.NONE, size: 0, color: 'auto' };
+  const cellBorders = { top: nb, bottom: nb, left: nb, right: nb };
+
+  const P = (t, o = {}, al) => new Paragraph({ bidirectional: true, alignment: al, spacing: { after: 60 }, children: [new TextRun({ text: String(t), rightToLeft: true, font: 'Arial', ...o })] });
+  const cell = (t, h) => new TableCell({ shading: h ? { type: ShadingType.CLEAR, fill: 'E3F0F1', color: 'auto' } : undefined, children: [P(t, { size: 16, bold: !!h })] });
+  const tb = (head, rows) => new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ tableHeader: true, children: head.map(h => cell(h, 1)) }), ...rows.map(r => new TableRow({ children: r.map(c => cell(c)) }))] });
+  const logoP = (align) => lg ? [new Paragraph({ alignment: align, children: [new ImageRun({ data: lg, transformation: { width: 90, height: 40 } })] })] : [];
+
+  const head = new Table({
+    visuallyRightToLeft: true,
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { top: nb, bottom: { style: BS.SINGLE, size: 12, color: '006A72' }, left: nb, right: nb, insideHorizontal: nb, insideVertical: nb },
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: cellBorders, children: logoP(AlignmentType.RIGHT) }),
+          new TableCell({ width: { size: 60, type: WidthType.PERCENTAGE }, borders: cellBorders, children: [P(d.title, { size: 32, bold: true }, AlignmentType.CENTER), P('أعدّه: ' + d.admin, { size: 18 }, AlignmentType.CENTER), P('التاريخ: ' + d.date, { size: 18 }, AlignmentType.CENTER)] }),
+          new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: cellBorders, children: logoP(AlignmentType.LEFT) })
+        ]
+      })
+    ]
+  });
+
+  const doc = new Document({
+    sections: [{
+      properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
+      children: [
+        head, P(' '),
+        P('ملخص الإحصائيات', { size: 24, bold: true }),
+        tb(RQT.map(x => x[1]), [RQT.map(x => d.totals[x[0]])]),
+        P(' '),
+        P('تفاصيل الأحداث والطلبات', { size: 24, bold: true }),
+        tb(RQC.map(c => c[1]), d.events.map(e => RQC.map(c => e[c[0]])))
+      ]
+    }]
+  });
+  rpSave(await Packer.toBlob(doc), 'requests-report.docx');
+}
+
+/* ════════════════════════════════════════
    ROUTER
    ════════════════════════════════════════ */
 const TT = { home: 'الرئيسية', calendar: 'تقويم الفعاليات', register: 'تسجيل نشاط', admin: 'لوحة الإدارة' };
@@ -1382,7 +1945,91 @@ async function route() {
 /* ════════════════════════════════════════
    GLOBAL EVENT LISTENERS
    ════════════════════════════════════════ */
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
+  const rpEl = e.target.closest('[data-rp]');
+  if (rpEl) {
+    const k = rpEl.dataset.rp;
+    if (k === 'open') { await rpModal(); return; }
+    const u = ME;
+    if (!u) return;
+    const s = rpScope();
+
+    if (!u.global) {
+      if (s.type === 'all') {
+        const er = $('#rp-er'); if (er) er.textContent = 'غير مصرح لك باستخراج تقرير على مستوى الجامعة.';
+        return;
+      }
+      if (s.type === 'c' && !RP_CACHE.cols.some(c => c.id === s.id)) {
+        const er = $('#rp-er'); if (er) er.textContent = 'هذه الكلية خارج نطاق صلاحياتك.';
+        return;
+      }
+      if (s.type === 'o' && !RP_CACHE.offs.some(o => o.id === s.id)) {
+        const er = $('#rp-er'); if (er) er.textContent = 'هذا المكتب خارج نطاق صلاحياتك.';
+        return;
+      }
+    }
+
+    let actsList = [];
+    try {
+      actsList = (await api('/admin/events')).map(toUiEvent);
+    } catch (err) {
+      const er = $('#rp-er'); if (er) er.textContent = err.message;
+      return;
+    }
+
+    const d = rpData(u, s, actsList);
+    if (!d.events.length) {
+      const er = $('#rp-er'); if (er) er.textContent = 'لا توجد أحداث ضمن هذا النطاق.';
+      return;
+    }
+
+    close();
+    await rpRun(k, d);
+    return;
+  }
+
+  const rqEl = e.target.closest('[data-rq]');
+  if (rqEl) {
+    const k = rqEl.dataset.rq;
+    if (k === 'open') {
+      modal(`<div class="fm">
+        <h3>استخراج تقرير الطلبات</h3>
+        <p class="mu sm">اختر صيغة التصدير:</p>
+        <div class="fx">
+          <button type="button" class="bt" data-rq="pdf">تصدير PDF</button>
+          <button type="button" class="bt b2" data-rq="docx">تصدير Word (.docx)</button>
+        </div>
+      </div>`);
+      return;
+    }
+    const u = ME;
+    if (!u) return;
+
+    let actsList = [];
+    try {
+      actsList = (await api('/admin/events')).map(toUiEvent);
+    } catch (err) {
+      toast(err.message, true);
+      return;
+    }
+
+    const d = rqData(u, actsList);
+    if (!d.events.length) {
+      close();
+      toast('لا توجد أحداث لإنشاء التقرير', true);
+      return;
+    }
+
+    close();
+    if (k === 'pdf') {
+      const logo = await rpGetLogo();
+      rqPdf(d, logo.dataUrl);
+    } else {
+      await rqDocx(d);
+    }
+    return;
+  }
+
   const el = e.target.closest('[data-day],[data-cv],[data-cn],[data-a],[data-x],[data-go],[data-scroll]');
   if (!el) return;
   const d = el.dataset;
@@ -1429,6 +2076,13 @@ document.addEventListener('change', e => {
   else if (t.name === 'rm')  { teamVis(); }
   else if (id === 'f-m')     { $('#f-tm') && ($('#f-tm').hidden = t.value === 'INDIVIDUAL'); }
   else if (id === 'ev-st')   { S.st = t.value; reloadEvTbl(); }
+  else if (t.name === 'rp-sc') {
+    const v = t.value;
+    const colEl = $('#rp-col');
+    const offEl = $('#rp-off');
+    if (colEl) colEl.disabled = (v !== 'c');
+    if (offEl) offEl.disabled = (v !== 'o');
+  }
 });
 
 document.addEventListener('submit', e => {

@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { ApiError } from "@/lib/http";
-import { todayCairo, toISODate } from "@/lib/dates";
+import { nowCairoTime, todayCairo, toISODate } from "@/lib/dates";
 import type { RegStatus } from "@/generated/prisma/enums";
 import type { RegistrationInput } from "@/lib/validators";
 
@@ -21,6 +21,18 @@ export async function createRegistration(input: RegistrationInput) {
       });
       if (!ev) throw new ApiError(404, "EVENT_NOT_FOUND", "الحدث غير موجود");
       if (toISODate(ev.date) < todayCairo()) throw new ApiError(409, "EVENT_PAST", "انتهى موعد الحدث");
+      if (ev.regEndDate) {
+        const deadline = toISODate(ev.regEndDate);
+        const nowDay = todayCairo();
+        if (deadline < nowDay) {
+          throw new ApiError(409, "REGISTRATION_ENDED", "انتهت فترة التسجيل في هذا الحدث");
+        }
+        if (deadline === nowDay && ev.regEndTime) {
+          if (nowCairoTime() > ev.regEndTime) {
+            throw new ApiError(409, "REGISTRATION_ENDED", "انتهت فترة التسجيل في هذا الحدث");
+          }
+        }
+      }
       if (!ev.registrationOpen) throw new ApiError(409, "EVENT_CLOSED", "التسجيل مغلق في هذا الحدث");
 
       // نوع المشاركة: الأدمن هو اللي حدده على مستوى الحدث

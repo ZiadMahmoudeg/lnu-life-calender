@@ -9,12 +9,13 @@ export const userInclude = {
 } as const;
 export type UserRow = Prisma.UserGetPayload<{ include: typeof userInclude }>;
 
-export const ADMIN_DEFAULT_PAGES: Page[] = [Page.DASH, Page.EVENTS, Page.NEWS, Page.CLUBS, Page.FAMILIES, Page.REQUESTS];
+export const ADMIN_DEFAULT_PAGES: Page[] = [Page.DASH, Page.EVENTS, Page.NEWS, Page.CLUBS, Page.FAMILIES];
 
 // الصفحات الفعلية: الليدر كل الصفحات، وغيره بدون صفحة المستخدمين (للليدر بس)
 export function pagesFor(role: Role, pages?: Page[]): Page[] {
   if (role === "LEADER") return Object.values(Page);
-  const base = pages ?? (role === "LEADER2" ? Object.values(Page) : ADMIN_DEFAULT_PAGES);
+  if (pages !== undefined) return [...new Set(pages)].filter((p) => p !== Page.USERS);
+  const base = role === "LEADER2" ? Object.values(Page) : ADMIN_DEFAULT_PAGES;
   return [...new Set(base)].filter((p) => p !== Page.USERS);
 }
 
@@ -33,7 +34,7 @@ export const serializeUser = (u: UserRow) => ({
   username: u.username,
   role: u.role,
   active: u.active,
-  pages: pagesFor(u.role, u.pages),
+  pages: u.role === "LEADER" ? Object.values(Page) : u.pages.filter((p) => p !== Page.USERS),
   scopes: u.scopes.map(scopeInfo),
   createdAt: u.createdAt.toISOString(),
 });

@@ -36,7 +36,15 @@ export const POST = handle(async (req) => {
   const mode = d.mode ?? "INDIVIDUAL";
   const teamMin = mode === "INDIVIDUAL" ? null : (d.teamMin ?? null);
   const teamMax = mode === "INDIVIDUAL" ? null : (d.teamMax ?? null);
-  checkEventRules({ startTime: d.startTime, endTime: d.endTime, mode, teamMin, teamMax });
+  checkEventRules({
+    startTime: d.startTime,
+    endTime: d.endTime,
+    mode,
+    teamMin,
+    teamMax,
+    date: d.date,
+    regEndDate: d.regEndDate ?? null,
+  });
 
   const owner = await resolveOwner(d.owner);
   assertCanOwn(user, owner);
@@ -60,6 +68,8 @@ export const POST = handle(async (req) => {
       teamMin,
       teamMax,
       registrationOpen: d.registrationOpen ?? true,
+      regEndDate: d.regEndDate ? toDate(d.regEndDate) : null,
+      regEndTime: d.regEndTime ?? null,
       ...owner,
       createdById: user.id,
     },

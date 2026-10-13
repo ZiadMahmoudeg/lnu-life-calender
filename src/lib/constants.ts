@@ -16,6 +16,7 @@ export const TITLES = ["د.", "أ.د.", "أ.م.د.", "أ.", "م."] as const;
 
 export const CLOSED_MESSAGES = {
   PAST: "انتهى موعد الحدث",
+  DEADLINE_PASSED: "انتهى موعد التسجيل",
   CLOSED: "التسجيل مغلق",
   FULL: "اكتمل العدد",
 } as const;

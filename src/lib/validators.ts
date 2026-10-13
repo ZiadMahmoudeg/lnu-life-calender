@@ -102,9 +102,11 @@ export const eventBase = z.object({
   teamMin: z.number().int().min(2).max(50).nullable().optional(),
   teamMax: z.number().int().min(2).max(50).nullable().optional(),
   registrationOpen: z.boolean(),
+  regEndDate: dateStr.nullable().optional(),
+  regEndTime: timeStr.nullable().optional(),
   owner: ownerSchema,
 });
-export const eventCreate = eventBase.partial({ mode: true, registrationOpen: true, teamMin: true, teamMax: true });
+export const eventCreate = eventBase.partial({ mode: true, registrationOpen: true, teamMin: true, teamMax: true, regEndDate: true, regEndTime: true });
 export const eventPatch = eventBase.partial();
 
 export function checkEventRules(e: {
@@ -113,8 +115,13 @@ export function checkEventRules(e: {
   mode: string;
   teamMin?: number | null;
   teamMax?: number | null;
+  date?: string;
+  regEndDate?: string | null;
 }) {
   if (e.endTime <= e.startTime) throw new ApiError(400, "BAD_TIME", "وقت النهاية يجب أن يكون بعد البداية");
+  if (e.date && e.regEndDate && e.regEndDate > e.date) {
+    throw new ApiError(400, "BAD_DEADLINE", "تاريخ انتهاء التسجيل لا يمكن أن يكون بعد تاريخ الحدث");
+  }
   if (e.mode !== "INDIVIDUAL") {
     if (!e.teamMin || !e.teamMax || e.teamMax < e.teamMin) {
       throw new ApiError(400, "BAD_TEAM_LIMITS", "حدود الفريق غير صحيحة (الأدنى 2 والأقصى ≥ الأدنى)");

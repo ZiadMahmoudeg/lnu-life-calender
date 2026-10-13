@@ -134,6 +134,8 @@ function toUiEvent(e) {
     // registrations (موجودة في admin list فقط)
     registrations: e.registrations,
     canManage: e.canManage !== undefined ? e.canManage : true,
+    regEndDate: e.regEndDate || '',
+    regEndTime: e.regEndTime || '',
   };
 }
 

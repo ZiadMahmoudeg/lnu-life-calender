@@ -1,6 +1,6 @@
 import { fullName } from "@/lib/auth";
 import { CATEGORY_META, CLOSED_MESSAGES } from "@/lib/constants";
-import { todayCairo, toISODate } from "@/lib/dates";
+import { nowCairoTime, todayCairo, toISODate } from "@/lib/dates";
 import type { Prisma } from "@/generated/prisma/client";
 
 // بيجيب الجهة المالكة + اللي نشر (عشان "تنظيم: ... — د. فلان" تتكتب تلقائياً)
@@ -21,6 +21,7 @@ export function ownerInfo(x: OwnerRel) {
     return {
       kind: "program" as const,
       id: x.ownerProgram.id,
+      collegeId: x.ownerCollege?.id ?? null,
       name: `برنامج ${x.ownerProgram.name} - كلية ${x.ownerCollege?.name ?? ""}`,
     };
   }
@@ -35,7 +36,12 @@ export function serializeEvent(e: EventRow) {
   const seatsTaken = e._count.seats;
   const seatsLeft = Math.max(0, e.capacity - seatsTaken);
   const date = toISODate(e.date);
-  const closedReason = date < todayCairo() ? "PAST" : !e.registrationOpen ? "CLOSED" : seatsLeft < 1 ? "FULL" : null;
+  const regEndDate = e.regEndDate ? toISODate(e.regEndDate) : null;
+  const regEndTime = e.regEndTime ?? null;
+  const isDeadlinePassed = regEndDate
+    ? regEndDate < todayCairo() || (regEndDate === todayCairo() && regEndTime ? nowCairoTime() > regEndTime : false)
+    : false;
+  const closedReason = date < todayCairo() ? "PAST" : isDeadlinePassed ? "DEADLINE_PASSED" : !e.registrationOpen ? "CLOSED" : seatsLeft < 1 ? "FULL" : null;
   const allCats = e.categories && e.categories.length ? e.categories : [e.category];
   return {
     id: e.id,
@@ -58,6 +64,8 @@ export function serializeEvent(e: EventRow) {
     teamMin: e.teamMin,
     teamMax: e.teamMax,
     registrationOpen: e.registrationOpen,
+    regEndDate,
+    regEndTime,
     canRegister: closedReason === null,
     closedReason,
     closedMessage: closedReason ? CLOSED_MESSAGES[closedReason] : null,

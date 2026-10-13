@@ -2,7 +2,7 @@ import { Page } from "@/generated/prisma/enums";
 import { canPage, requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { toDate } from "@/lib/dates";
+import { toDate, toISODate } from "@/lib/dates";
 import { ApiError, handle, ok, parseBody, qs, type IdCtx } from "@/lib/http";
 import { assertCanOwn, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
 import { eventInclude, serializeEvent } from "@/lib/serialize";
@@ -53,7 +53,11 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
     m.teamMin = null;
     m.teamMax = null;
   }
-  checkEventRules(m);
+  checkEventRules({
+    ...m,
+    date: p.date ?? toISODate(ex.date),
+    regEndDate: p.regEndDate !== undefined ? p.regEndDate : (ex.regEndDate ? toISODate(ex.regEndDate) : null),
+  });
 
   // ما نسمحش بتعديل يبوّظ طلبات موجودة بالفعل
   const seats = ex._count.seats;
@@ -105,6 +109,8 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
       teamMin: m.teamMin,
       teamMax: m.teamMax,
       registrationOpen: p.registrationOpen,
+      regEndDate: p.regEndDate !== undefined ? (p.regEndDate ? toDate(p.regEndDate) : null) : undefined,
+      regEndTime: p.regEndTime !== undefined ? (p.regEndTime || null) : undefined,
       ...owner,
     },
     include: eventInclude,

@@ -138,6 +138,8 @@ model Event {
   teamMin          Int?
   teamMax          Int?
   registrationOpen Boolean        @default(true)
+  regEndDate       DateTime?      @db.Date
+  regEndTime       String?
   ownerOfficeId    String?
   ownerOffice      Office?        @relation(fields: [ownerOfficeId], references: [id], onDelete: Restrict)
   ownerCollegeId   String?
