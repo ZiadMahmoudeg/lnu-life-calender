@@ -402,7 +402,7 @@ const PG = [
   ['dash','المؤشرات'], ['events','الأحداث'], ['news','الأخبار'],
   ['clubs','الأندية'], ['families','الأسر'], ['reqs','الطلبات'],
   ['offices','المكاتب'], ['colleges','الكليات والبرامج'], ['users','المستخدمون والصلاحيات'],
-  ['profile','الصفحة الشخصية'],
+  ['profile','الملف الشخصي'],
 ];
 const ICO = {
   dash:'dashboard', events:'event', news:'newspaper',
@@ -1222,14 +1222,12 @@ async function adm() {
   r.innerHTML = `
     <div class="adm${S.mini ? ' mini' : ''}${S.open ? ' open' : ''}">
       <aside class="sbar">
-        <div class="uc" data-a="t:profile" style="cursor:pointer" title="عرض الصفحة الشخصية"><b>${E(ME.fullName || ME.name)}</b><span class="bd">${ROLES[ME.role] || ME.role}</span></div>
+        <div class="uc" data-a="t:profile" style="cursor:pointer" title="عرض الملف الشخصي"><b>${E(ME.fullName || ME.name)}</b><span class="bd">${ROLES[ME.role] || ME.role}</span></div>
         ${GRP.map(([g, ks]) => {
           const l = ks.filter(k => pages.some(p => p[0] === k));
           return l.length ? `<div class="sg">${g ? `<small class="mu lb">${g}</small>` : ''}${l.map(item).join('')}</div>` : '';
         }).join('')}
         <div class="sg" style="margin-top:auto">
-          <button class="si${S.tab === 'profile' && !S.ev ? ' on' : ''}" data-a="t:profile"><span class="material-symbols-outlined">person</span><span class="lb">الصفحة الشخصية</span></button>
-          <button class="si" data-a="cpw"><span class="material-symbols-outlined">key</span><span class="lb">تغيير كلمة المرور</span></button>
           <button class="si" data-a="sbc"><span class="material-symbols-outlined">menu_open</span><span class="lb">تصغير القائمة</span></button>
           <button class="si" data-a="out"><span class="material-symbols-outlined">logout</span><span class="lb">خروج</span></button>
         </div>
