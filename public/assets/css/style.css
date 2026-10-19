@@ -677,3 +677,43 @@ td, th {
     font-size: 24px;
   }
 }
+
+/* ── 11. مؤشر التحميل (Loading Spinner & Page Loader) ── */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid rgba(255,255,255,.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  vertical-align: middle;
+}
+
+.spinner.lg {
+  width: 32px;
+  height: 32px;
+  border-width: 3.5px;
+  border-color: rgba(41,128,132,.2);
+  border-top-color: #298084;
+}
+
+.dark .spinner.lg {
+  border-color: rgba(122,212,225,.2);
+  border-top-color: #7AD4E1;
+}
+
+.page-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 64px 20px;
+  min-height: 200px;
+}
+

@@ -469,7 +469,12 @@ const PGS = {};
 
 PGS.dash = async () => {
   try {
-    const st = await api('/admin/stats');
+    // جلب الإحصائيات والأحداث بالتوازي (بدل بالتتابع) عشان السرعة
+    const [st, evs] = await Promise.all([
+      api('/admin/stats'),
+      api('/admin/events?limit=20'),
+    ]);
+    const cards = evs.map(toUiEvent);
     $('#adm-b').innerHTML = `
       <div class="st">
         <div class="cd"><b>${st.events?.total ?? 0}</b><span class="mu sm">حدث</span></div>
@@ -478,10 +483,7 @@ PGS.dash = async () => {
         <div class="cd"><b>${st.seatsTaken ?? 0}</b><span class="mu sm">مقعد محجوز</span></div>
       </div>
       <h3 style="margin:18px 0 8px;font-weight:700">أحداثك والمسجلون فيها (اضغط على حدث)</h3>
-      <div id="dash-ev-cards"><p class="mu">جاري التحميل...</p></div>`;
-    const evs = await api('/admin/events?limit=20');
-    const cards = evs.map(toUiEvent);
-    $('#dash-ev-cards').innerHTML = renderEvCards(cards);
+      <div id="dash-ev-cards">${renderEvCards(cards)}</div>`;
   } catch (e) {
     $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;
   }
@@ -1201,7 +1203,7 @@ async function adm() {
         <b>دخول فريق الإدارة</b>
         <input id="a-u" class="in" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
         <input id="a-pw" type="password" class="in" placeholder="كلمة المرور" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
-        <button class="bt" data-a="login">دخول</button>
+        <button class="bt" data-a="login" style="width:100%;justify-content:center;gap:8px">دخول</button>
         <span id="a-e" class="er"></span>
       </div>`;
     return;
@@ -1237,12 +1239,15 @@ async function adm() {
           <button class="bt b2 sb2" data-a="sbo">☰ القائمة</button>
           <h1>${S.ev ? 'مسجلو الحدث' : (nm[S.tab] || '')}</h1>
         </div>
-        <div id="adm-b"></div>
+        <div id="adm-b"><div class="page-loader"><span class="spinner lg"></span><span class="mu sm">جاري التحميل...</span></div></div>
       </div>
     </div>`;
 
   if (S.ev) evView();
   else if (S.tab && PGS[S.tab]) await PGS[S.tab]();
+
+  // تحميل owners في الخلفية عشان الفورم يفتح أسرع
+  if (!OWNERS.length) loadOwners();
 }
 
 /* ════════════════════════════════════════
@@ -1256,9 +1261,16 @@ async function act(c) {
 
   // ─── Login / Logout ───
   if (k === 'login') {
+    // حماية من الضغط المزدوج (خاصة على الموبايل)
+    if (act._loginBusy) return;
+
     const btn = $('[data-a="login"]');
     const uInput = $('#a-u');
     const pInput = $('#a-pw');
+
+    // ننتظر لحظة عشان الـ autofill على الموبايل يكمل تعبئة القيم
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
     const uVal = uInput ? uInput.value.trim() : '';
     const pVal = pInput ? pInput.value.trim() : '';
 
@@ -1267,7 +1279,11 @@ async function act(c) {
       return;
     }
 
-    if (btn) { btn.disabled = true; btn.textContent = 'جاري التحقق...'; }
+    act._loginBusy = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> جاري التحقق...';
+    }
     if ($('#a-e')) $('#a-e').textContent = '';
 
     try {
@@ -1279,7 +1295,9 @@ async function act(c) {
       await adm();
     } catch (e) {
       if ($('#a-e')) $('#a-e').textContent = e.message;
-      if (btn) { btn.disabled = false; btn.textContent = 'دخول'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = 'دخول'; }
+    } finally {
+      act._loginBusy = false;
     }
     return;
   }
@@ -1292,8 +1310,21 @@ async function act(c) {
   // ─── Navigation ───
   if (k === 'sbc') { S.mini = !S.mini; adm(); return; }
   if (k === 'sbo') { S.open = !S.open; adm(); return; }
-  if (k === 't')   { S.ev = ''; S.open = false; S.tab = i; adm(); return; }
-  if (k === 'ev')  { S.ev = i; S.q = ''; S.st = ''; S.open = false; adm(); return; }
+  if (k === 't')   {
+    S.ev = ''; S.open = false; S.tab = i;
+    // نظهر spinner فوراً قبل ما البيانات تحمل
+    const ab = $('#adm-b');
+    if (ab) ab.innerHTML = '<div class="page-loader"><span class="spinner lg"></span><span class="mu sm">جاري التحميل...</span></div>';
+    // نحدث الـ sidebar highlights فوراً
+    $$('.si').forEach(b => b.classList.toggle('on', b.dataset?.a === 't:' + i));
+    await adm(); return;
+  }
+  if (k === 'ev')  {
+    S.ev = i; S.q = ''; S.st = ''; S.open = false;
+    const ab = $('#adm-b');
+    if (ab) ab.innerHTML = '<div class="page-loader"><span class="spinner lg"></span><span class="mu sm">جاري التحميل...</span></div>';
+    await adm(); return;
+  }
   if (k === 'bk')  { S.ev = ''; adm(); return; }
 
   // ─── Toggle registration ───
