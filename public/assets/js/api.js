@@ -17,7 +17,7 @@ const TTL = {
 function _ttlFor(path) {
   if (path.startsWith('/meta'))                        return TTL.META;
   if (/^\/(events|news|groups)/.test(path))            return TTL.PUBLIC;
-  if (/^\/admin\/(events|news|groups|offices|colleges|users|owners)/.test(path))
+  if (/^\/admin\/(events|news|groups|offices|colleges|users|owners|memberships)/.test(path))
                                                        return TTL.ADMIN;
   return 0; // لا cache – /me / stats / registrations
 }

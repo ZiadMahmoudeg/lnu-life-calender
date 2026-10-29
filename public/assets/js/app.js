@@ -382,6 +382,7 @@ function home() {
       <div><b>${E(g.name)}</b> <span class="bd">${g.type === 'club' ? 'نادي' : 'أسرة'}</span></div>
       <p class="mu sm">${E(g.desc)}</p>
       <div class="mu sm">تتبع: ${E(at(g).org)}${g.head ? ' • الرئيس: ' + E(g.head) : ''} • المسؤول: ${E(at(g).sup)}</div>
+      ${g.type === 'club' ? `<div style="margin-top:6px"><a class="bt sb" href="join.html?id=${g.id}">طلب انضمام للنادي</a></div>` : ''}
     </article>`).join('') || '<p class="mu">لا توجد أندية أو أسر.</p>';
 
   const upcoming = ACTS.filter(a => pd(a.date) >= td()).sort(srt).slice(0, 3);
@@ -662,6 +663,241 @@ PGS.users = async () => {
     $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;
   }
 };
+
+PGS.memberships = async () => {
+  try {
+    const clubs = (await api('/admin/groups?type=CLUB')) || [];
+    const clubOpts = clubs.map(g => `<option value="${g.id}">${E(g.name)}</option>`).join('');
+    
+    $('#adm-b').innerHTML = `
+      <div class="fx" style="margin-bottom:14px;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="mb-g" class="in" style="max-width:240px">
+          <option value="">— كل الأندية —</option>
+          ${clubOpts}
+        </select>
+        <select id="mb-st" class="in" style="max-width:160px">
+          <option value="">كل الحالات</option>
+          <option value="NEW">جديد (قيد المراجعة)</option>
+          <option value="ACCEPTED">مقبول</option>
+          <option value="REJECTED">مرفوض</option>
+        </select>
+        <span style="flex:1"></span>
+        <button class="bt" data-a="mba:">+ إضافة عضو يدوي</button>
+      </div>
+      <div id="mb-t"><div class="page-loader"><span class="spinner lg"></span><span class="mu sm">جاري التحميل...</span></div></div>`;
+
+    await loadMembershipsList();
+    $('#mb-g').addEventListener('change', loadMembershipsList);
+    $('#mb-st').addEventListener('change', loadMembershipsList);
+  } catch (e) {
+    $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;
+  }
+};
+
+let CACHED_MEMBERSHIPS = [];
+
+async function loadMembershipsList() {
+  const gid = ($('#mb-g') || {}).value || '';
+  const st  = ($('#mb-st') || {}).value || '';
+  let url = '/admin/memberships';
+  const qArr = [];
+  if (gid) qArr.push('groupId=' + encodeURIComponent(gid));
+  if (st)  qArr.push('status=' + encodeURIComponent(st));
+  if (qArr.length) url += '?' + qArr.join('&');
+
+  try {
+    const rows = await api(url);
+    CACHED_MEMBERSHIPS = rows;
+    renderMembershipsTable(rows);
+  } catch (e) {
+    $('#mb-t').innerHTML = `<p class="er">${E(e.message)}</p>`;
+  }
+}
+
+function renderMembershipsTable(rows) {
+  const MBROLES = { SUPERVISOR: 'مشرف', MANAGER: 'مسؤول' };
+  const SCOPES  = { GLOBAL: 'مسؤول عام', COLLEGE: 'مسؤول كلية' };
+  const ST_LABEL = { NEW: 'جديد', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
+
+  $('#mb-t').innerHTML = tbl(
+    ['#', 'العضو', 'الكود / القومي', 'الكلية / القسم', 'التواصل', 'النادي', 'الصفة والصلاحية', 'الحالة', ''],
+    rows.map((m, idx) => {
+      let roleDesc = `<span class="bd" style="${m.role === 'MANAGER' ? 'background:#e0f2fe;color:#0369a1' : 'background:#fef3c7;color:#92400e'}">${MBROLES[m.role] || m.role}</span>`;
+      if (m.role === 'MANAGER') {
+        const scName = m.managerScope === 'COLLEGE' && m.managerCollege ? ` (${m.managerCollege.name})` : '';
+        roleDesc += `<br><span class="mu sm">${SCOPES[m.managerScope] || ''}${scName}</span>`;
+      } else {
+        roleDesc += '<br><span class="mu sm">يحدد الليدر صلاحياته</span>';
+      }
+
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td><b>${E(m.fullName)}</b></td>
+        <td class="sm" dir="ltr">كود: ${E(m.studentId)}<br><span class="mu sm">قومي: ${E(m.nationalId)}</span></td>
+        <td>${E(m.college)}<br><span class="mu sm">${E(m.department)}</span></td>
+        <td class="sm" dir="ltr">موبايل: ${E(m.phone)}<br>واتساب: <a href="https://wa.me/2${E(m.whatsapp)}" target="_blank" style="color:#10B981;font-weight:700">${E(m.whatsapp)}</a></td>
+        <td><b>${E(m.groupName)}</b></td>
+        <td>${roleDesc}</td>
+        <td><span class="bd ${m.status === 'NEW' ? 'nw' : m.status === 'ACCEPTED' ? '' : 'cl'}">${ST_LABEL[m.status] || m.status}</span></td>
+        ${ac([
+          ['mbrole:' + m.id, 'تعديل الصلاحية'],
+          ['mbk:' + m.id, 'قبول'],
+          ['mbn:' + m.id, 'رفض'],
+          ['mbx:' + m.id, 'حذف']
+        ])}
+      </tr>`;
+    }),
+    'لا توجد طلبات عضوية حتى الآن.'
+  );
+}
+
+async function membershipRoleModal(id) {
+  const m = CACHED_MEMBERSHIPS.find(x => x.id === id);
+  if (!m) return;
+
+  let colleges = META.colleges || [];
+  if (!colleges.length) {
+    try { const metaRes = await api('/meta'); colleges = metaRes.colleges || []; } catch {}
+  }
+  const colOpts = colleges.map(c => `<option value="${c.id}"${(m.managerCollege && m.managerCollege.id === c.id) ? ' selected' : ''}>${E(c.name)}</option>`).join('');
+
+  modal(`
+    <h3>تحديد دور وصلاحيات العضو: ${E(m.fullName)}</h3>
+    <div class="fm">
+      <div class="cd rw" style="background:rgba(0,0,0,0.02);margin-bottom:8px">
+        <b>${E(m.groupName)}</b>
+        <span class="mu sm">${E(m.college)} — ${E(m.department)} | كود: ${E(m.studentId)}</span>
+      </div>
+
+      <label>الصفة في النادي
+        <select id="f-mb-role" class="in">
+          <option value="SUPERVISOR"${m.role === 'SUPERVISOR' ? ' selected' : ''}>مشرف (تحدد صلاحياته داخلياً)</option>
+          <option value="MANAGER"${m.role === 'MANAGER' ? ' selected' : ''}>مسؤول</option>
+        </select>
+      </label>
+
+      <div id="f-mb-mgr-box" ${m.role !== 'MANAGER' ? 'style="display:none"' : ''} class="fm" style="padding:0;gap:10px">
+        <label>نطاق المسؤول
+          <select id="f-mb-scope" class="in">
+            <option value="GLOBAL"${m.managerScope === 'GLOBAL' ? ' selected' : ''}>مسؤول عام على كل الأنشطة بالجامعة</option>
+            <option value="COLLEGE"${m.managerScope === 'COLLEGE' ? ' selected' : ''}>مسؤول في كلية معينة</option>
+          </select>
+        </label>
+
+        <div id="f-mb-col-box" ${m.managerScope !== 'COLLEGE' ? 'style="display:none"' : ''}>
+          <label>الكلية المسندة له
+            <select id="f-mb-col" class="in">
+              ${colOpts}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="f-mb-er" class="er"></div>
+      <button class="bt" data-a="S:mbrole:${m.id}">حفظ التعديلات</button>
+    </div>
+  `);
+
+  $('#f-mb-role').addEventListener('change', e => {
+    const isMgr = e.target.value === 'MANAGER';
+    $('#f-mb-mgr-box').style.display = isMgr ? 'grid' : 'none';
+  });
+
+  $('#f-mb-scope').addEventListener('change', e => {
+    const isCol = e.target.value === 'COLLEGE';
+    $('#f-mb-col-box').style.display = isCol ? 'block' : 'none';
+  });
+}
+
+async function saveMembershipRole(id) {
+  const role = $('#f-mb-role')?.value || 'SUPERVISOR';
+  const scope = $('#f-mb-scope')?.value || 'GLOBAL';
+  const colId = $('#f-mb-col')?.value || null;
+
+  const body = { role };
+  if (role === 'MANAGER') {
+    body.managerScope = scope;
+    body.managerCollegeId = scope === 'COLLEGE' ? colId : null;
+  }
+
+  try {
+    await api('/admin/memberships/' + id, { method: 'PATCH', body });
+    close();
+    toast('تم تحديث صلاحية ودور العضو بنجاح ✓');
+    await loadMembershipsList();
+  } catch (e) {
+    if ($('#f-mb-er')) $('#f-mb-er').textContent = e.message;
+  }
+}
+
+async function membershipAddModal() {
+  const clubs = (await api('/admin/groups?type=CLUB')) || [];
+  const clubOpts = clubs.map(g => `<option value="${g.id}">${E(g.name)}</option>`).join('');
+  const colOpts = (META.colleges || []).map(c => `<option value="${E(c.name)}">${E(c.name)}</option>`).join('');
+
+  modal(`
+    <h3>إضافة عضو في نادٍ يدوي</h3>
+    <div class="fm">
+      <label>النادي
+        <select id="f-ma-g" class="in">${clubOpts}</select>
+      </label>
+      <div class="g2">
+        <label>الاسم رباعي<input id="f-ma-n" class="in"></label>
+        <label>الكود الجامعي<input id="f-ma-s" class="in" inputmode="numeric"></label>
+        <label>الرقم القومي (14 رقماً)<input id="f-ma-nid" class="in" inputmode="numeric" maxlength="14"></label>
+        <label>رقم الموبايل<input id="f-ma-p" class="in" inputmode="tel"></label>
+        <label>رقم الواتساب<input id="f-ma-w" class="in" inputmode="tel"></label>
+        <label>الكلية<select id="f-ma-c" class="in">${colOpts}</select></label>
+      </div>
+      <label>القسم / البرنامج<input id="f-ma-d" class="in"></label>
+      <label>الصفة
+        <select id="f-ma-r" class="in">
+          <option value="SUPERVISOR">مشرف</option>
+          <option value="MANAGER">مسؤول</option>
+        </select>
+      </label>
+      <div id="f-ma-er" class="er"></div>
+      <button class="bt" data-a="S:mba">إضافة العضو</button>
+    </div>
+  `);
+}
+
+async function saveManualMembership() {
+  const v = id => ($('#' + id) || {}).value?.trim() || '';
+  const er = [];
+  if (!v('f-ma-n')) er.push('اكتب الاسم');
+  if (!v('f-ma-s')) er.push('اكتب الكود الجامعي');
+  if (!validEgyptianNID(v('f-ma-nid'))) er.push('الرقم القومي غير صحيح');
+  if (!/^01[0125]\d{8}$/.test(v('f-ma-p'))) er.push('رقم الموبايل غير صحيح');
+  if (!/^01[0125]\d{8}$/.test(v('f-ma-w'))) er.push('رقم الواتساب غير صحيح');
+  if (er.length) {
+    if ($('#f-ma-er')) $('#f-ma-er').innerHTML = er.join('<br>');
+    return;
+  }
+
+  try {
+    await api('/admin/memberships', {
+      method: 'POST',
+      body: {
+        groupId: v('f-ma-g'),
+        fullName: v('f-ma-n'),
+        studentId: v('f-ma-s'),
+        nationalId: v('f-ma-nid'),
+        phone: v('f-ma-p'),
+        whatsapp: v('f-ma-w'),
+        college: v('f-ma-c'),
+        department: v('f-ma-d'),
+        role: v('f-ma-r'),
+        status: 'ACCEPTED',
+      },
+    });
+    close();
+    toast('تمت إضافة العضو بنجاح ✓');
+    await loadMembershipsList();
+  } catch (e) {
+    if ($('#f-ma-er')) $('#f-ma-er').textContent = e.message;
+  }
+}
 
 PGS.profile = async () => {
   if (!ME) return;
@@ -1354,6 +1590,8 @@ async function act(c) {
   if (k === 'ca') { await colForm(i); return; }
   if (k === 'ua') { await userForm(i); return; }
   if (k === 'cpw') { changePasswordModal(); return; }
+  if (k === 'mba') { await membershipAddModal(); return; }
+  if (k === 'mbrole') { await membershipRoleModal(i); return; }
 
   // ─── Save (من داخل form) ───
   if (k === 'S') {
@@ -1367,6 +1605,8 @@ async function act(c) {
     if (sk === 'o')  { await saveOff(sid);  return; }
     if (sk === 'c')  { await saveCol(sid);  return; }
     if (sk === 'u')  { await saveUser(sid); return; }
+    if (sk === 'mbrole') { await saveMembershipRole(sid); return; }
+    if (sk === 'mba')    { await saveManualMembership(); return; }
   }
 
   // ─── Delete (ask confirmation) ───
@@ -1385,6 +1625,32 @@ async function act(c) {
       if (S.ev && yk === 'ed') { S.ev = ''; }
       await adm();
     } catch (e) { close(); toast(e.message, true); }
+    return;
+  }
+
+  // ─── Club Membership status ───
+  if (k === 'mbk') {
+    try {
+      await api('/admin/memberships/' + i, { method: 'PATCH', body: { status: 'ACCEPTED' } });
+      toast('تم قبول طلب العضوية ✓');
+      await loadMembershipsList();
+    } catch (e) { toast(e.message, true); }
+    return;
+  }
+  if (k === 'mbn') {
+    try {
+      await api('/admin/memberships/' + i, { method: 'PATCH', body: { status: 'REJECTED' } });
+      toast('تم رفض طلب العضوية');
+      await loadMembershipsList();
+    } catch (e) { toast(e.message, true); }
+    return;
+  }
+  if (k === 'mbx') {
+    try {
+      await api('/admin/memberships/' + i, { method: 'DELETE' });
+      toast('تم حذف العضوية بنجاح');
+      await loadMembershipsList();
+    } catch (e) { toast(e.message, true); }
     return;
   }
 
@@ -1908,7 +2174,7 @@ async function rqDocx(d) {
 /* ════════════════════════════════════════
    ROUTER
    ════════════════════════════════════════ */
-const TT = { home: 'الرئيسية', calendar: 'تقويم الفعاليات', register: 'تسجيل نشاط', admin: 'لوحة الإدارة' };
+const TT = { home: 'الرئيسية', calendar: 'تقويم الفعاليات', register: 'تسجيل نشاط', join: 'الانضمام لنادي', admin: 'لوحة الإدارة' };
 
 /* ── Skeleton placeholder ──
    بيظهر فوراً قبل ما البيانات تيجي من السيرفر */
@@ -1937,13 +2203,13 @@ async function route() {
   const id = new URLSearchParams(location.search).get('id');
 
   $$('[data-nav]').forEach(a => a.classList.toggle('nav-active', a.dataset.nav === v));
-  document.title = (TT[v] || '') + ' | جامعة الأقصر الأهلية';
+  document.title = 'مُلتقى | ' + (TT[v] || '');
 
   // عرض skeleton فوراً (الصفحة مش بتفضل فاضية)
   showSkeletons(v);
 
   // جلب البيانات بشكل parallel
-  if (['home', 'calendar', 'register'].includes(v)) {
+  if (['home', 'calendar', 'register', 'join'].includes(v)) {
     try {
       const [evRes, nwRes, grRes, metaRes] = await Promise.all([
         api('/events?upcoming=1'),

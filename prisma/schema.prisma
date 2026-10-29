@@ -23,6 +23,17 @@ enum Page {
   OFFICES
   COLLEGES
   USERS
+  MEMBERSHIPS
+}
+
+enum ClubMemberRole {
+  SUPERVISOR
+  MANAGER
+}
+
+enum ManagerScope {
+  GLOBAL
+  COLLEGE
 }
 
 enum Category {
@@ -67,14 +78,15 @@ model Office {
 }
 
 model College {
-  id        String      @id @default(cuid())
-  name      String      @unique
-  createdAt DateTime    @default(now())
-  programs  Program[]
-  scopes    UserScope[]
-  events    Event[]
-  news      News[]
-  groups    Group[]
+  id          String          @id @default(cuid())
+  name        String          @unique
+  createdAt   DateTime        @default(now())
+  programs    Program[]
+  scopes      UserScope[]
+  events      Event[]
+  news        News[]
+  groups      Group[]
+  clubMembers ClubMembership[]
 }
 
 model Program {
@@ -181,21 +193,22 @@ model News {
 }
 
 model Group {
-  id             String    @id @default(cuid())
+  id             String           @id @default(cuid())
   type           GroupType
   name           String
   head           String?
   description    String
   ownerOfficeId  String?
-  ownerOffice    Office?   @relation(fields: [ownerOfficeId], references: [id], onDelete: Restrict)
+  ownerOffice    Office?          @relation(fields: [ownerOfficeId], references: [id], onDelete: Restrict)
   ownerCollegeId String?
-  ownerCollege   College?  @relation(fields: [ownerCollegeId], references: [id], onDelete: Restrict)
+  ownerCollege   College?         @relation(fields: [ownerCollegeId], references: [id], onDelete: Restrict)
   ownerProgramId String?
-  ownerProgram   Program?  @relation(fields: [ownerProgramId], references: [id], onDelete: Restrict)
+  ownerProgram   Program?         @relation(fields: [ownerProgramId], references: [id], onDelete: Restrict)
   createdById    String
-  createdBy      User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  createdBy      User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  members        ClubMembership[]
 
   @@index([type])
   @@index([ownerOfficeId])
@@ -270,4 +283,29 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([entity, entityId])
+}
+
+model ClubMembership {
+  id               String          @id @default(cuid())
+  groupId          String
+  group            Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  fullName         String
+  phone            String
+  whatsapp         String
+  nationalId       String
+  studentId        String
+  college          String
+  department       String
+  role             ClubMemberRole  @default(SUPERVISOR)
+  managerScope     ManagerScope?
+  managerCollegeId String?
+  managerCollege   College?        @relation(fields: [managerCollegeId], references: [id], onDelete: SetNull)
+  status           RegStatus       @default(NEW)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([groupId])
+  @@index([studentId])
+  @@index([nationalId])
+  @@index([createdAt])
 }

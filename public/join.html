@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html class="scroll-smooth" dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>مُلتقى | الانضمام للأندية الطلابية</title>
+
+  <!-- الخطوط والأيقونات الرسمية -->
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+
+  <!-- ملفات التصميم و Tailwind -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="assets/js/tailwind-config.js"></script>
+  <link href="assets/css/style.css" rel="stylesheet"/>
+</head>
+
+<body data-page="join" class="bg-light-bg dark:bg-dark-bg text-light-text-primary dark:text-dark-text-primary transition-colors duration-300 antialiased min-h-screen relative selection:bg-secondary-container selection:text-on-secondary-container">
+
+  <!-- ══════════════════════════════════════════════════════
+       الترويسة العلوية (Header & Main Navigation)
+       ══════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-50 bg-white/95 dark:bg-dark-surface/95 backdrop-blur-md border-b border-light-border dark:border-dark-border">
+    <div class="max-w-[1536px] mx-auto px-4 h-[65px] flex items-center justify-between gap-4">
+      
+      <!-- شعار الجامعة -->
+      <a aria-label="جامعة الأقصر الأهلية" class="flex items-center shrink-0" data-go="home" href="index.html">
+        <img alt="جامعة الأقصر الأهلية - Luxor National University" class="lnu-logo h-[28px] sm:h-[35px] w-auto" src="assets/img/logo.png"/>
+      </a>
+
+      <!-- روابط القائمة الرئيسية للكمبيوتر والشاشات الكبيرة -->
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-semibold text-light-text-secondary dark:text-dark-text-secondary">
+        <a class="pb-1" data-nav="home" href="index.html">الرئيسية</a>
+        <a class="pb-1" data-nav="calendar" href="calendar.html">الأنشطة والفعاليات</a>
+        <a class="pb-1" data-nav="register" href="register.html">تسجيل نشاط</a>
+        <a class="pb-1" data-nav="join" href="join.html">الانضمام لنادي</a>
+        <a class="pb-1" data-nav="contact" data-scroll="contact" href="index.html#contact">تواصل معنا</a>
+      </nav>
+
+      <!-- زر تبديل الوضع (فاتح / داكن / تلقائي) -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center bg-surface-container-low dark:bg-dark-surface p-1 rounded-full border border-light-border dark:border-dark-border text-light-text-secondary dark:text-dark-text-secondary" id="theme-switcher">
+          <button class="w-8 h-8 rounded-full flex items-center justify-center transition-all bg-light-surface text-primary shadow-xs" id="theme-light-btn" onclick="setTheme('light')" title="وضع فاتح">
+            <span class="material-symbols-outlined text-sm" data-icon="light_mode">light_mode</span>
+          </button>
+          <button class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:text-primary dark:hover:text-white" id="theme-dark-btn" onclick="setTheme('dark')" title="وضع داكن">
+            <span class="material-symbols-outlined text-sm" data-icon="dark_mode">dark_mode</span>
+          </button>
+          <button class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:text-primary dark:hover:text-white" id="theme-auto-btn" onclick="setTheme('system')" title="تلقائي (حسب النظام)">
+            <span class="material-symbols-outlined text-sm" data-icon="brightness_auto">brightness_auto</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════
+       المحتوى الأساسي (Registration Form Container)
+       ══════════════════════════════════════════════════════ -->
+  <main class="pb-24 md:pb-0">
+    <div class="view" data-view="join" id="view-join">
+      <div class="pg" style="max-width:760px">
+        <!-- الحاوية التي يتم حقن نموذج التسجيل بداخلها ديناميكياً بواسطة JavaScript -->
+        <div id="join-root"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       تذييل الصفحة (Footer)
+       ══════════════════════════════════════════════════════ -->
+  <footer class="bg-primary-container dark:bg-[#0D2530] text-white mt-8">
+    <div class="max-w-7xl mx-auto px-6 pt-12 pb-6">
+      <div class="grid md:grid-cols-4 gap-10">
+        
+        <!-- معلومات الجامعة والشعار -->
+        <div class="md:col-span-1">
+          <div class="inline-block bg-white rounded-xl p-3">
+            <img alt="جامعة الأقصر الأهلية" class="h-[35px] w-auto" src="assets/img/logo.png"/>
+          </div>
+          <p class="mt-4 text-sm leading-7 text-white/80">
+            جامعة رائدة في تقديم تعليم عالي الجودة يجمع بين التميز الأكاديمي والخبرة العملية.
+          </p>
+        </div>
+
+        <!-- روابط سريعة -->
+        <div>
+          <h4 class="font-bold mb-4">روابط مهمة</h4>
+          <ul class="space-y-2 text-sm text-white/85">
+            <li><a class="hover:underline" href="index.html">الرئيسية</a></li>
+            <li><a class="hover:underline" href="calendar.html">تقويم الفعاليات</a></li>
+            <li><a class="hover:underline" href="register.html">تسجيل نشاط</a></li>
+            <li><a class="hover:underline" href="admin.html">لوحة الإدارة</a></li>
+            <li><a class="hover:underline" href="index.html#how-it-works">كيف تعمل المنصة؟</a></li>
+          </ul>
+        </div>
+
+        <!-- بيانات الاتصال -->
+        <div>
+          <h4 class="font-bold mb-4">معلومات التواصل</h4>
+          <ul class="space-y-2 text-sm text-white/85">
+            <li class="text-right" dir="ltr">info.lnu@luxor.edu.eg</li>
+          </ul>
+        </div>
+
+        <!-- مواعيد العمل والعنوان -->
+        <div>
+          <h4 class="font-bold mb-4">ساعات العمل والموقع</h4>
+          <p class="text-sm leading-7 text-white/85">
+            السبت - الخميس: 9 ص - 3 م<br/>
+            جمهورية مصر العربية، مدينة طيبة الجديدة، محافظة الأقصر
+          </p>
+        </div>
+
+      </div>
+
+      <!-- حقوق الملكية -->
+      <div class="mt-10 pt-5 border-t border-white/20 text-xs text-white/75">
+        © 2026 مُلتقى — جامعة الأقصر الأهلية. جميع الحقوق محفوظة.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ══════════════════════════════════════════════════════
+       شريط التنقل السفلي للموبايل (Mobile Bottom Navigation)
+       ══════════════════════════════════════════════════════ -->
+  <nav class="fixed bottom-0 inset-x-0 z-50 md:hidden grid grid-cols-4 gap-1 p-2 bg-white/95 dark:bg-dark-surface/95 backdrop-blur border-t border-light-border dark:border-dark-border" style="padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))">
+    <a class="bn" data-nav="home" href="index.html">
+      <span class="material-symbols-outlined">home</span>الرئيسية
+    </a>
+    <a class="bn" data-nav="calendar" href="calendar.html">
+      <span class="material-symbols-outlined">calendar_month</span>الفعاليات
+    </a>
+    <a class="bn" data-nav="register" href="register.html">
+      <span class="material-symbols-outlined">edit_note</span>تسجيل
+    </a>
+    <a class="bn" data-nav="contact" data-scroll="contact" href="index.html#contact">
+      <span class="material-symbols-outlined">mail</span>تواصل
+    </a>
+  </nav>
+
+  <!-- عنصر الإشعارات المنبثقة السريعة -->
+  <div id="toast"></div>
+
+  <!-- ══════════════════════════════════════════════════════
+       ملفات الجافاسكريبت البرمجية (Scripts)
+       ══════════════════════════════════════════════════════ -->
+  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
