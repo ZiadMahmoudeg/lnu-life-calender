@@ -36,17 +36,19 @@
         <a data-nav="contact" data-scroll="contact" href="index.html#contact">تواصل معنا</a>
       </nav>
 
-      <!-- مبدل الوضع اللوني -->
-      <div class="theme-switcher-box" id="theme-switcher">
-        <button id="theme-light-btn" onclick="setTheme('light')" title="وضع فاتح">
-          <span class="material-symbols-outlined" data-icon="light_mode">light_mode</span>
-        </button>
-        <button id="theme-dark-btn" onclick="setTheme('dark')" title="وضع داكن">
-          <span class="material-symbols-outlined" data-icon="dark_mode">dark_mode</span>
-        </button>
-        <button id="theme-auto-btn" onclick="setTheme('system')" title="تلقائي (حسب النظام)">
-          <span class="material-symbols-outlined" data-icon="brightness_auto">brightness_auto</span>
-        </button>
+      <!-- مبدل الوضع اللوني (فاتح / داكن / نظام) -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center bg-surface-container-low dark:bg-dark-surface p-1 rounded-full border border-light-border dark:border-dark-border text-light-text-secondary dark:text-dark-text-secondary" id="theme-switcher">
+          <button class="w-8 h-8 rounded-full flex items-center justify-center transition-all bg-light-surface text-primary shadow-xs" id="theme-light-btn" onclick="setTheme('light')" title="وضع فاتح">
+            <span class="material-symbols-outlined text-sm" data-icon="light_mode">light_mode</span>
+          </button>
+          <button class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:text-primary dark:hover:text-white" id="theme-dark-btn" onclick="setTheme('dark')" title="وضع داكن">
+            <span class="material-symbols-outlined text-sm" data-icon="dark_mode">dark_mode</span>
+          </button>
+          <button class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:text-primary dark:hover:text-white" id="theme-auto-btn" onclick="setTheme('system')" title="تلقائي (حسب النظام)">
+            <span class="material-symbols-outlined text-sm" data-icon="brightness_auto">brightness_auto</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>

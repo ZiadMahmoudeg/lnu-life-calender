@@ -4,26 +4,34 @@ function applyTheme(theme) {
   const btnDark = document.getElementById('theme-dark-btn');
   const btnAuto = document.getElementById('theme-auto-btn');
 
-  let isDark = false;
-  let activeBtn = btnAuto;
+  // Reset button styles
+  [btnLight, btnDark, btnAuto].forEach(btn => {
+    if (!btn) return;
+    btn.classList.remove('bg-light-surface', 'dark:bg-dark-surface', 'text-primary', 'dark:text-white', 'shadow-xs');
+    btn.classList.add('text-light-text-secondary', 'dark:text-dark-text-secondary');
+  });
 
+  let isDark = false;
   if (theme === 'dark') {
     isDark = true;
-    activeBtn = btnDark;
+    if (btnDark) {
+      btnDark.classList.add('bg-dark-surface', 'text-white', 'shadow-xs');
+      btnDark.classList.remove('text-light-text-secondary', 'dark:text-dark-text-secondary');
+    }
   } else if (theme === 'light') {
     isDark = false;
-    activeBtn = btnLight;
+    if (btnLight) {
+      btnLight.classList.add('bg-light-surface', 'text-primary', 'shadow-xs');
+      btnLight.classList.remove('text-light-text-secondary', 'dark:text-dark-text-secondary');
+    }
   } else {
     // System preference
     isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    activeBtn = btnAuto;
-  }
-
-  [btnLight, btnDark, btnAuto].forEach(btn => {
-    if (btn) {
-      btn.classList.toggle('active', btn === activeBtn);
+    if (btnAuto) {
+      btnAuto.classList.add('bg-light-surface', 'dark:bg-dark-surface', 'text-primary', 'dark:text-white', 'shadow-xs');
+      btnAuto.classList.remove('text-light-text-secondary', 'dark:text-dark-text-secondary');
     }
-  });
+  }
 
   if (isDark) {
     root.classList.add('dark');

@@ -1870,3 +1870,62 @@ td, th {
 @media (min-width: 768px) {
   .mobile-bottom-nav { display: none; }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   تنسيقات زر تبديل الوضع (Theme Switcher Exact Match)
+   ═══════════════════════════════════════════════════════════════ */
+#theme-switcher {
+  display: flex !important;
+  align-items: center !important;
+  background-color: var(--surface-container-low) !important;
+  padding: 4px !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--light-border) !important;
+  color: var(--light-text-secondary) !important;
+}
+.dark #theme-switcher {
+  background-color: var(--dark-surface) !important;
+  border-color: var(--dark-border) !important;
+  color: var(--dark-text-secondary) !important;
+}
+#theme-switcher button {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9999px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent;
+  border: none !important;
+  cursor: pointer !important;
+  color: inherit !important;
+  padding: 0 !important;
+  transition: all 0.2s ease !important;
+}
+#theme-switcher button:hover {
+  color: var(--primary) !important;
+}
+.dark #theme-switcher button:hover {
+  color: #ffffff !important;
+}
+#theme-switcher button.bg-light-surface {
+  background-color: var(--light-surface) !important;
+  color: var(--primary) !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+.dark #theme-switcher button.dark\:bg-dark-surface {
+  background-color: var(--dark-surface) !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+#theme-switcher .material-symbols-outlined,
+#theme-switcher .material-symbols-outlined.text-sm {
+  font-size: 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+  line-height: 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
