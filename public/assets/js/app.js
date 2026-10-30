@@ -670,7 +670,7 @@ const GRP = [
   ['الإدارة', ['offices','colleges','users']],
   ['الحساب', ['profile']],
 ];
-const ROLES = { LEADER: 'ليدر', LEADER2: 'ليدر ثانوي', ADMIN: 'أدمن' };
+const ROLES = { LEADER: 'مسؤول النظام', LEADER2: 'مسؤول', ADMIN: 'مشرف' };
 const ST    = { NEW: 'جديد', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
 const TITLES = ['د.','أ.د.','أ.م.د.','أ.','م.'];
 
@@ -888,25 +888,32 @@ PGS.users = async () => {
   try {
     const rows = await api('/admin/users');
     $('#adm-b').innerHTML =
-      `<div class="fx" style="margin:12px 0"><button class="bt" data-a="ua:">+ إضافة مستخدم</button></div>` +
+      `<div class="fx" style="margin:12px 0"><button class="bt" data-a="ua:">+ إضافة مستخدم جديد</button></div>` +
       tbl(
-        ['المستخدم','اسم الدخول','الدور','النطاق',''],
+        ['المستخدم','اسم الدخول','الدور / الصفة','النطاق الصلاحي',''],
         rows.map(u => {
-          const isMeLeader2 = ME?.role === 'LEADER2';
           const isTargetLeader = u.role === 'LEADER';
-          const isTargetLeader2 = u.role === 'LEADER2';
           const actions = [];
-          if (!isMeLeader2 || !isTargetLeader) {
+          // مسؤول النظام محمي تماماً ولا يمكن لأحد تعديله أو حذفه
+          if (!isTargetLeader) {
             actions.push(['ua:' + u.id, 'تعديل']);
-          }
-          if (!isMeLeader2 || (!isTargetLeader && !isTargetLeader2)) {
             actions.push(['ud:' + u.id, 'حذف']);
           }
+
+          let scopeBadge = '';
+          if (u.role === 'LEADER') {
+            scopeBadge = '<span class="bd" style="background:#dbeafe;color:#1e40af;font-weight:600">كامل الصلاحيات (مسؤول النظام)</span>';
+          } else if (u.global) {
+            scopeBadge = '<span class="bd" style="background:#e0f2fe;color:#0369a1;font-weight:600">مسؤول عام</span>';
+          } else {
+            scopeBadge = (u.scopes || []).map(s => `<span class="bd">${E(s.name)}</span>`).join(' ') || '<span class="mu sm">—</span>';
+          }
+
           return `<tr>
-            <td>${E(u.title)} ${E(u.name)}</td>
-            <td dir="ltr">${E(u.username)}</td>
-            <td><span class="bd">${ROLES[u.role] || u.role}</span></td>
-            <td>${u.global ? 'وصول كامل' : (u.scopes || []).map(s => `<span class="bd">${E(s.name)}</span>`).join(' ') || '—'}</td>
+            <td><b>${E(u.title)} ${E(u.name)}</b></td>
+            <td dir="ltr" class="sm">${E(u.username)}</td>
+            <td><span class="bd ${u.role === 'LEADER' ? 'pr' : ''}">${ROLES[u.role] || u.role}</span></td>
+            <td>${scopeBadge}</td>
             ${ac(actions)}
           </tr>`;
         }),
@@ -989,22 +996,12 @@ async function loadMembershipsList(type = CURRENT_MB_TYPE) {
 }
 
 function renderMembershipsTable(rows, type = CURRENT_MB_TYPE) {
-  const MBROLES = { SUPERVISOR: 'مشرف', MANAGER: 'مسؤول' };
-  const SCOPES  = { GLOBAL: 'مسؤول عام', COLLEGE: 'مسؤول كلية' };
   const ST_LABEL = { NEW: 'قيد المراجعة', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
   const isClub = type === 'CLUB';
 
   $('#mb-t').innerHTML = tbl(
-    ['#', 'العضو', 'الكود / القومي', 'الكلية / القسم', 'التواصل', isClub ? 'النادي الطلابي' : 'الأسرة الطلابية', 'الصفة والصلاحية', 'الحالة', ''],
+    ['#', 'العضو', 'الكود / القومي', 'الكلية / القسم', 'التواصل', isClub ? 'النادي الطلابي' : 'الأسرة الطلابية', 'الحالة', ''],
     rows.map((m, idx) => {
-      let roleDesc = `<span class="bd" style="${m.role === 'MANAGER' ? 'background:#e0f2fe;color:#0369a1' : 'background:#fef3c7;color:#92400e'}">${MBROLES[m.role] || m.role}</span>`;
-      if (m.role === 'MANAGER') {
-        const scName = m.managerScope === 'COLLEGE' && m.managerCollege ? ` (${m.managerCollege.name})` : '';
-        roleDesc += `<br><span class="mu sm">${SCOPES[m.managerScope] || ''}${scName}</span>`;
-      } else {
-        roleDesc += '<br><span class="mu sm">يحدد الليدر صلاحياته</span>';
-      }
-
       return `<tr>
         <td>${idx + 1}</td>
         <td><b>${E(m.fullName)}</b></td>
@@ -1012,10 +1009,8 @@ function renderMembershipsTable(rows, type = CURRENT_MB_TYPE) {
         <td>${E(m.college)}<br><span class="mu sm">${E(m.department)}</span></td>
         <td class="sm" dir="ltr">موبايل: ${E(m.phone)}<br>واتساب: <a href="https://wa.me/2${E(m.whatsapp)}" target="_blank" style="color:#10B981;font-weight:700">${E(m.whatsapp)}</a></td>
         <td><b>${E(m.groupName)}</b></td>
-        <td>${roleDesc}</td>
         <td><span class="bd ${m.status === 'NEW' ? 'nw' : m.status === 'ACCEPTED' ? '' : 'cl'}">${ST_LABEL[m.status] || m.status}</span></td>
         ${ac([
-          ['mbrole:' + m.id, 'تعديل الصلاحية'],
           ['mbk:' + m.id, 'قبول'],
           ['mbn:' + m.id, 'رفض'],
           ['mbx:' + m.id, 'حذف']
@@ -1126,12 +1121,6 @@ async function membershipAddModal(type = CURRENT_MB_TYPE) {
         <label>الكلية<select id="f-ma-c" class="in">${colOpts}</select></label>
       </div>
       <label>القسم / البرنامج<input id="f-ma-d" class="in"></label>
-      <label>الصفة
-        <select id="f-ma-r" class="in">
-          <option value="SUPERVISOR">مشرف</option>
-          <option value="MANAGER">مسؤول</option>
-        </select>
-      </label>
       <div id="f-ma-er" class="er"></div>
       <button class="bt" data-a="S:mba">إضافة العضو</button>
     </div>
@@ -1317,7 +1306,6 @@ async function printMembershipsReport(type, gid, st) {
               <th>الكلية / البرنامج</th>
               <th>رقم الهاتف</th>
               <th>الكيان</th>
-              <th>الصفة والصلاحية</th>
               <th>الحالة</th>
             </tr>
           </thead>
@@ -1331,7 +1319,6 @@ async function printMembershipsReport(type, gid, st) {
                 <td>${r.college} - ${r.department || '-'}</td>
                 <td dir="ltr">${r.phone}</td>
                 <td>${r.groupName}</td>
-                <td>${MBROLES[r.role] || r.role}</td>
                 <td>${ST_LABEL[r.status] || r.status}</td>
               </tr>
             `).join('')}
@@ -1765,7 +1752,7 @@ async function saveCol(id) {
 }
 
 async function userForm(id) {
-  let u = { title: 'د.', name: '', username: '', role: 'ADMIN', scopes: [], pages: [] };
+  let u = { title: 'د.', name: '', username: '', role: 'LEADER2', scopes: [], pages: [] };
   let owners = [];
   try { owners = await api('/admin/owners'); } catch {}
   if (id) {
@@ -1776,31 +1763,63 @@ async function userForm(id) {
     } catch {}
   }
 
+  // مسؤول النظام محمي تماماً ومحدش يقدر يعدل عليه
+  if (id && u.role === 'LEADER') {
+    return toast('لا يمكن تعديل حساب مسؤول النظام، الحساب محمي تماماً', true);
+  }
+
   const allPages = PG.filter(p => p[0] !== 'users' && p[0] !== 'profile');
   const cb = (bid, items, selected) =>
     `<div id="${bid}" class="cb">${items.map(([v, t]) =>
       `<label class="op"><input type="checkbox" value="${v}"${selected.includes(v) ? ' checked' : ''}> ${E(t)}</label>`
     ).join('')}</div>`;
 
-  // نحوّل scopes لـ "kind:id" عشان الـ checkbox
   const selScopes = (u.scopes || []).map(s => s.kind + ':' + s.id);
-  // نحوّل pages لـ lowercase مع عدم إضافة صفحة الطلبات افتراضياً
-  const defPages = ['dash', 'events', 'news', 'clubs', 'families'];
-  const selPages  = (u.pages && u.pages.length) ? u.pages.map(p => PAGE_MAP[p] || p.toLowerCase()) : (id ? [] : defPages);
+  const defPages = ['dash', 'events', 'news', 'clubs', 'families', 'club_members', 'family_members', 'reqs'];
+  const selPages = (u.pages && u.pages.length) ? u.pages.map(p => PAGE_MAP[p] || p.toLowerCase()) : (id ? [] : defPages);
 
-  form(id ? 'تعديل مستخدم' : 'إضافة مستخدم',
+  const roleOpts = [
+    ['LEADER2', 'مسؤول (عام أو على كلية معينة)'],
+    ['ADMIN', 'مشرف (تحدد له الصلاحيات والصفحات بدقة)'],
+  ];
+  if (!id) {
+    roleOpts.unshift(['LEADER', 'مسؤول النظام (كامل الصلاحيات — محمي من التعديل)']);
+  }
+
+  form(id ? 'تعديل بيانات المستخدم' : 'إضافة مستخدم إداري جديد',
     '<div class="g2">' +
     fs('tt', 'اللقب', TITLES.map(t => [t, t]), u.title) +
     fi('n',  'الاسم', u.name) +
     fi('u',  'اسم المستخدم', u.username) +
     fi('w',  id ? 'كلمة مرور جديدة (اتركها فارغة للإبقاء)' : 'كلمة المرور', '', 'password') +
     '</div>' +
-    fs('r', 'الدور', [['LEADER','ليدر'],['LEADER2','ليدر ثانوي'],['ADMIN','أدمن']], u.role) +
-    '<b class="sm">نطاق الأدمن (مكتب / كلية / برنامج)</b>' +
+    fs('r', 'الدور / الصفة', roleOpts, u.role) +
+    '<div id="u-scope-box" style="margin-top:10px">' +
+    '<b class="sm">نطاق المسؤول أو المشرف (مكتب / كلية / برنامج)</b>' +
+    '<p class="mu sm" style="margin-bottom:6px">إذا لم تحدد أي نطاق، سيعتبر المستخدم «مسؤولاً عاماً» بصلاحية شاملة على كافة الكليات.</p>' +
     cb('f-sc', owners.map(o => [o.kind + ':' + o.id, o.name]), selScopes) +
+    '</div>' +
+    '<div id="u-pages-box" style="margin-top:10px">' +
     '<b class="sm">الصفحات المسموح له بدخولها</b>' +
-    cb('f-pg', allPages, selPages),
+    cb('f-pg', allPages, selPages) +
+    '</div>',
     'u:' + (id || ''));
+
+  function updateRoleUi() {
+    const roleVal = $('#f-r')?.value;
+    const scopeBox = $('#u-scope-box');
+    const pagesBox = $('#u-pages-box');
+    if (roleVal === 'LEADER') {
+      if (scopeBox) scopeBox.style.display = 'none';
+      if (pagesBox) pagesBox.style.display = 'none';
+    } else {
+      if (scopeBox) scopeBox.style.display = 'block';
+      if (pagesBox) pagesBox.style.display = 'block';
+    }
+  }
+
+  $('#f-r')?.addEventListener('change', updateRoleUi);
+  updateRoleUi();
 }
 
 async function saveUser(id) {

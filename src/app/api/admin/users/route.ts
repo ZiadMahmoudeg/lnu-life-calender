@@ -9,23 +9,24 @@ import { userInput } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
 
-// إدارة المستخدمين للليدر فقط (canPage بترفض USERS لغير الليدر)
+// إدارة المستخدمين لمسؤول النظام فقط
 export const GET = handle(async (req) => {
-  await requirePage(req, Page.USERS);
+  const me = await requirePage(req, Page.USERS);
+  if (me.role !== "LEADER") throw new ApiError(403, "FORBIDDEN", "إدارة المستخدمين مقتصرة على مسؤول النظام");
   const rows = await prisma.user.findMany({ include: userInclude, orderBy: [{ role: "asc" }, { name: "asc" }] });
   return ok(rows.map(serializeUser));
 });
 
 export const POST = handle(async (req) => {
   const me = await requirePage(req, Page.USERS);
+  if (me.role !== "LEADER") throw new ApiError(403, "FORBIDDEN", "إدارة المستخدمين مقتصرة على مسؤول النظام");
   const d = await parseBody(req, userInput);
   if (await prisma.user.findUnique({ where: { username: d.username } })) {
     throw new ApiError(409, "USERNAME_TAKEN", "اسم المستخدم مستخدم بالفعل");
   }
-  const scopes = d.role === "ADMIN" ? await scopeRows(d.scopes ?? []) : [];
-  if (d.role === "ADMIN" && !scopes.length) {
-    throw new ApiError(400, "SCOPE_REQUIRED", "اختر نطاق الأدمن (مكتب أو كلية أو برنامج)");
-  }
+  const scopes = (d.role === "ADMIN" || d.role === "LEADER2") && d.scopes?.length
+    ? await scopeRows(d.scopes)
+    : [];
   const u = await prisma.user.create({
     data: {
       title: d.title,

@@ -17,27 +17,22 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
   const ex = await prisma.user.findUnique({ where: { id }, include: userInclude });
   if (!ex) throw new ApiError(404, "NOT_FOUND", "المستخدم غير موجود");
 
-  // الليدر الثانوي لا يمكنه تعديل دور أو تعطيل الليدر الأساسي
-  if (me.role === "LEADER2" && ex.role === "LEADER") {
-    throw new ApiError(403, "LEADER_PROTECTED", "لا يمكن للليدر الثانوي تعديل حساب الليدر الأساسي");
+  // مسؤول النظام محمي تماماً ومحدش يقدر يعدل عليه
+  if (ex.role === "LEADER") {
+    throw new ApiError(403, "LEADER_PROTECTED", "لا يمكن تعديل حساب مسؤول النظام، الحساب محمي تماماً");
   }
 
   const p = await parseBody(req, userPatch);
 
   const role = p.role ?? ex.role;
   const active = p.active ?? ex.active;
-  if (ex.role === "LEADER" && (role !== "LEADER" || !active) && (await otherActiveLeaders(ex.id)) === 0) {
-    throw new ApiError(409, "LAST_LEADER", "لازم يفضل ليدر فعّال واحد على الأقل");
-  }
   if (p.username && p.username !== ex.username && (await prisma.user.findUnique({ where: { username: p.username } }))) {
     throw new ApiError(409, "USERNAME_TAKEN", "اسم المستخدم مستخدم بالفعل");
   }
 
-  // الأدمن نطاقه إلزامي. غير الأدمن مالوش نطاقات (بيشوف كل حاجة).
-  const newScopes = role === "ADMIN" ? (p.scopes ? await scopeRows(p.scopes) : undefined) : [];
-  if (role === "ADMIN" && (newScopes ? newScopes.length : ex.scopes.length) === 0) {
-    throw new ApiError(400, "SCOPE_REQUIRED", "اختر نطاق الأدمن (مكتب أو كلية أو برنامج)");
-  }
+  const newScopes = (role === "ADMIN" || role === "LEADER2") && p.scopes !== undefined
+    ? await scopeRows(p.scopes)
+    : role === "LEADER" ? [] : undefined;
   const pages = p.pages || p.role ? pagesFor(role, p.pages) : undefined;
 
   // أي تغيير في الدور/الصلاحيات/النطاق/الباسورد/التفعيل بيبطّل الجلسات القديمة فوراً
@@ -73,13 +68,9 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   const ex = await prisma.user.findUnique({ where: { id } });
   if (!ex) throw new ApiError(404, "NOT_FOUND", "المستخدم غير موجود");
 
-  // الليدر الثانوي لا يمكنه حذف الليدر الأساسي أو أي ليدر ثانوي آخر
-  if (me.role === "LEADER2" && (ex.role === "LEADER" || ex.role === "LEADER2")) {
-    throw new ApiError(403, "LEADER_PROTECTED", "ليس لديك صلاحية لحذف الليدر الأساسي أو ليدر آخر");
-  }
-
-  if (ex.role === "LEADER" && ex.active && (await otherActiveLeaders(id)) === 0) {
-    throw new ApiError(409, "LAST_LEADER", "لازم يفضل ليدر فعّال واحد على الأقل");
+  // حساب مسؤول النظام محمي تماماً ومحدش يقدر يحذفه
+  if (ex.role === "LEADER") {
+    throw new ApiError(403, "LEADER_PROTECTED", "لا يمكن حذف حساب مسؤول النظام، الحساب محمي تماماً");
   }
   const content = (
     await Promise.all([

@@ -17,8 +17,6 @@ export const MEMBERSHIP_HEADERS = [
   "رقم الواتساب",
   "النوع",
   "اسم الكيان (النادي / الأسرة)",
-  "الصفة",
-  "نطاق المسؤولية",
   "الحالة",
   "تاريخ التقديم",
 ];
@@ -53,45 +51,27 @@ export type MembershipExportRow = {
   phone: string;
   whatsapp: string;
   group: { name: string; type: string };
-  role: string;
-  managerScope?: string | null;
-  managerCollege?: { name: string } | null;
   status: string;
   createdAt: Date | string;
 };
 
 export function membershipRows(rows: MembershipExportRow[]): string[][] {
-  const MBROLES: Record<string, string> = { SUPERVISOR: "مشرف", MANAGER: "مسؤول" };
-  const SCOPES: Record<string, string> = { GLOBAL: "مسؤول عام", COLLEGE: "مسؤول كلية" };
   const STATUS: Record<string, string> = { NEW: "قيد المراجعة", ACCEPTED: "مقبول", REJECTED: "مرفوض" };
 
-  return rows.map((m, i) => {
-    let scopeDesc = "";
-    if (m.role === "MANAGER") {
-      scopeDesc = m.managerScope === "COLLEGE" && m.managerCollege
-        ? `مسؤول كلية (${m.managerCollege.name})`
-        : (SCOPES[m.managerScope || ""] || m.managerScope || "");
-    } else {
-      scopeDesc = "يحدد الليدر صلاحياته";
-    }
-
-    return [
-      String(i + 1),
-      m.fullName,
-      m.studentId,
-      m.nationalId ?? "",
-      m.college,
-      m.department ?? "",
-      m.phone,
-      m.whatsapp,
-      m.group.type === "CLUB" ? "نادي طلابي" : "أسرة طلابية",
-      m.group.name,
-      MBROLES[m.role] || m.role,
-      scopeDesc,
-      STATUS[m.status] || m.status,
-      when.format(new Date(m.createdAt)),
-    ];
-  });
+  return rows.map((m, i) => [
+    String(i + 1),
+    m.fullName,
+    m.studentId,
+    m.nationalId ?? "",
+    m.college,
+    m.department ?? "",
+    m.phone,
+    m.whatsapp,
+    m.group.type === "CLUB" ? "نادي طلابي" : "أسرة طلابية",
+    m.group.name,
+    STATUS[m.status] || m.status,
+    when.format(new Date(m.createdAt)),
+  ]);
 }
 
 // حماية من CSV/Excel injection: أي خلية تبدأ بـ = + - @ بنحط قبلها '

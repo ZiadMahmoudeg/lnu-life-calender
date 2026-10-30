@@ -15,11 +15,19 @@ export type AuthUser = {
 
 export const fullName = (u: { title: string; name: string }) => `${u.title} ${u.name}`.trim();
 
-// ليدر وليدر ثانوي: نطاقهم كل الجهات. الأدمن: نطاقه المحدد فقط.
-export const isGlobal = (u: AuthUser) => u.role !== Role.ADMIN;
+// مسؤول النظام: نطاقه شامل دائماً. المسؤول: عام إذا لم يُحدد له نطاق كلية معين. المشرف: نطاقه المحدد فقط.
+export const isGlobal = (u: AuthUser) => {
+  if (u.role === Role.LEADER) return true;
+  if (u.role === Role.LEADER2) return u.scopes.length === 0;
+  return false;
+};
 
 export function canPage(u: AuthUser, page: Page) {
-  if (u.role === Role.LEADER || u.role === Role.LEADER2) return true;
+  if (u.role === Role.LEADER) return true;
+  if (page === Page.USERS) return false; // صفحة إدارة المستخدمين مقتصرة حصرياً على مسؤول النظام
+  if (u.role === Role.LEADER2) {
+    return u.pages.length ? u.pages.includes(page) : true;
+  }
   return u.pages.includes(page);
 }
 
