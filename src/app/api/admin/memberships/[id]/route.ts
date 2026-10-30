@@ -15,7 +15,7 @@ const patchSchema = z.object({
 });
 
 export const PATCH = handle(async (req, ctx: { params: Promise<{ id: string }> }) => {
-  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS);
+  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS, Page.FAMILIES);
   const { id } = await ctx.params;
   const data = await parseBody(req, patchSchema);
 
@@ -39,7 +39,7 @@ export const PATCH = handle(async (req, ctx: { params: Promise<{ id: string }> }
     where: { id },
     data: updateData,
     include: {
-      group: { select: { id: true, name: true } },
+      group: { select: { id: true, name: true, type: true } },
       managerCollege: { select: { id: true, name: true } },
     },
   });
@@ -49,7 +49,7 @@ export const PATCH = handle(async (req, ctx: { params: Promise<{ id: string }> }
 });
 
 export const DELETE = handle(async (req, ctx: { params: Promise<{ id: string }> }) => {
-  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS);
+  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS, Page.FAMILIES);
   const { id } = await ctx.params;
 
   const existing = await prisma.clubMembership.findUnique({ where: { id } });

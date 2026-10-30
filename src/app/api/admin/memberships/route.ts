@@ -9,7 +9,7 @@ import { isValidEgyptianNationalId, studentIdSchema } from "@/lib/validators";
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (req) => {
-  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS);
+  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS, Page.FAMILIES);
   const params = Object.fromEntries(qs(req));
   const groupId = params.groupId as string | undefined;
   const status = params.status as RegStatus | undefined;
@@ -32,6 +32,7 @@ export const GET = handle(async (req) => {
       id: r.id,
       groupId: r.groupId,
       groupName: r.group.name,
+      groupType: r.group.type, // CLUB أو FAMILY
       fullName: r.fullName,
       phone: r.phone,
       whatsapp: r.whatsapp,
@@ -49,7 +50,7 @@ export const GET = handle(async (req) => {
 });
 
 const adminCreateSchema = z.object({
-  groupId: z.string().min(1, "اختر النادي"),
+  groupId: z.string().min(1, "اختر النادي أو الأسرة"),
   fullName: z.string().trim().min(1, "اكتب الاسم").max(150),
   phone: z.string().trim().regex(/^01[0125]\d{8}$/, "رقم الهاتف غير صحيح"),
   whatsapp: z.string().trim().regex(/^01[0125]\d{8}$/, "رقم الواتساب غير صحيح"),
@@ -64,13 +65,12 @@ const adminCreateSchema = z.object({
 });
 
 export const POST = handle(async (req) => {
-  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS);
+  const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS, Page.FAMILIES);
   const data = await parseBody(req, adminCreateSchema);
 
-  // النادي غير الأسرة
   const group = await prisma.group.findUnique({ where: { id: data.groupId } });
-  if (!group || group.type !== "CLUB") {
-    throw new ApiError(400, "NOT_A_CLUB", "العضوية متاحة للأندية الطلابية فقط وليس الأسر الطلابية");
+  if (!group) {
+    throw new ApiError(400, "NOT_FOUND", "النادي أو الأسرة غير موجودة");
   }
 
   const m = await prisma.clubMembership.create({
@@ -89,13 +89,14 @@ export const POST = handle(async (req) => {
       status: data.status ?? "NEW",
     },
     include: {
-      group: { select: { id: true, name: true } },
+      group: { select: { id: true, name: true, type: true } },
     },
   });
 
   await audit(prisma, user.id, "CREATE", "ClubMembership", m.id, {
     fullName: m.fullName,
     groupName: m.group.name,
+    groupType: m.group.type,
   });
 
   return ok(m, 201);

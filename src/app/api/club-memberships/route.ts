@@ -8,7 +8,7 @@ import { RegStatus } from "@/generated/prisma/enums";
 export const dynamic = "force-dynamic";
 
 const membershipSchema = z.object({
-  groupId:    z.string().min(1, "اختر النادي"),
+  groupId:    z.string().min(1, "اختر النادي أو الأسرة"),
   fullName:   z.string().trim().min(1, "اكتب الاسم").max(150)
                .refine((v) => v.split(/\s+/).filter(Boolean).length >= 4, "الاسم يجب أن يكون رباعياً على الأقل"),
   phone:      z.string().trim().regex(/^01[0125]\d{8}$/, "رقم الهاتف غير صحيح (11 رقماً يبدأ بـ 01)"),
@@ -26,19 +26,16 @@ export const POST = handle(async (req) => {
 
   // Honeypot check
   if (data.website) {
-    return ok({ message: "تم استلام طلب عضويتك بنجاح" });
+    return ok({ message: "تم استلام طلبك بنجاح" });
   }
 
-  // التأكد من وجود النادي وأنه من نوع CLUB (النادي غير الأسرة)
+  // التأكد من وجود النادي أو الأسرة
   const group = await prisma.group.findUnique({ where: { id: data.groupId } });
   if (!group) {
-    throw new ApiError(404, "NOT_FOUND", "النادي المطلوب غير موجود");
-  }
-  if (group.type !== "CLUB") {
-    throw new ApiError(400, "NOT_A_CLUB", "هذا الكيان أسرة طلابية وليس نادياً. العضوية مخصصة للأندية الطلابية المعتمدة فقط.");
+    throw new ApiError(404, "NOT_FOUND", "الكيان المطلوب (النادي أو الأسرة) غير موجود");
   }
 
-  // التحقق من عدم تسجيل نفس الطالب برقم قومي أو كود جامعي في نفس النادي
+  // التحقق من عدم تسجيل نفس الطالب برقم قومي أو كود جامعي في نفس النادي/الأسرة
   const existing = await prisma.clubMembership.findFirst({
     where: {
       groupId: data.groupId,
@@ -49,7 +46,7 @@ export const POST = handle(async (req) => {
     },
   });
   if (existing) {
-    throw new ApiError(409, "ALREADY_REGISTERED", "أنت مسجل بالفعل في هذا النادي مسبقاً");
+    throw new ApiError(409, "ALREADY_REGISTERED", "أنت مسجل بالفعل في هذا الكيان مسبقاً");
   }
 
   const membership = await prisma.clubMembership.create({
@@ -67,9 +64,12 @@ export const POST = handle(async (req) => {
     },
   });
 
+  const entityType = group.type === "CLUB" ? "نادي" : "أسرة";
+
   return ok({
     id: membership.id,
     clubName: group.name,
-    message: `تم استلام طلب عضويتك في نادي ${group.name} بنجاح ✓ سيتم مراجعة الطلب والتواصل معك.`,
+    entityType,
+    message: `تم استلام طلب انضمامك إلى ${entityType} ${group.name} بنجاح ✓ سيتم مراجعة الطلب والتواصل معك.`,
   }, 201);
 });
