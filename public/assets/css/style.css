@@ -1,17 +1,84 @@
 /* ═══════════════════════════════════════════════════════════════
-   ملف التنسيقات العامة (style.css)
-   جامعة الأقصر الأهلية - منصة الأنشطة الطلابية
+   ملف التنسيقات الكامل (style.css) - Pure Vanilla CSS
+   جامعة الأقصر الأهلية - مُلتقى الأنشطة والفعاليات الطلابية
+   خالٍ تماماً من أي تبعية لـ Tailwind أو أي مكتبات خارجية
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── 1. الخطوط والرموز الأساسية (Fonts & Base Icons) ── */
-body {
-  font-family: 'Readex Pro', sans-serif;
+/* ── 1. متغيرات الألوان والتصميم الأساسية (CSS Variables) ── */
+:root {
+  --primary: #0E1115;
+  --primary-container: #298084;
+  --secondary: #298084;
+  --secondary-container: #E3F0F1;
+  --on-secondary-container: #1F6366;
+  --secondary-fixed: #97f0fe;
+  --secondary-fixed-dim: #7AD4E1;
+  --tertiary-container: #003d40;
+  --surface-container-low: #F1F4F7;
+  --surface-container: #E9EEF1;
+  
+  --light-bg: #FFFFFF;
+  --light-surface: #FFFFFF;
+  --light-border: #E5E7EB;
+  --light-text-primary: #0E1115;
+  --light-text-secondary: #6B6F76;
+
+  --dark-bg: #1C1C1C;
+  --dark-surface: #202226;
+  --dark-border: #33383D;
+  --dark-text-primary: #F4F4F8;
+  --dark-text-secondary: #A9A9B0;
+
+  --font-family: 'Readex Pro', sans-serif;
 }
 
-html, body {
+/* ── 2. التهيئة وإعادة الضبط الشاملة (CSS Reset) ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  font-family: var(--font-family);
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--light-bg);
+  color: var(--light-text-primary);
+  min-height: 100vh;
+  position: relative;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
 }
 
+::selection {
+  background-color: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* ── 3. الرموز والأيقونات وخلفيات النقاط ── */
 .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
   display: inline-block;
@@ -21,43 +88,6 @@ html, body {
 
 .material-symbols-outlined.fill-1 {
   font-variation-settings: 'FILL' 1;
-}
-
-/* ── 2. أنماط الخلفيات المنقطة (Dot Patterns) ── */
-.cu-dot-pattern {
-  background-image: radial-gradient(rgba(19, 128, 140, .12) 1.2px, transparent 1.2px);
-  background-size: 24px 24px;
-}
-.dark .cu-dot-pattern {
-  background-image: radial-gradient(rgba(159, 240, 246, .08) 1.2px, transparent 1.2px);
-  background-size: 24px 24px;
-}
-
-.border-1\.5 {
-  border-width: 1.5px;
-}
-
-.bg-dot-pattern {
-  background-image: radial-gradient(rgba(19, 128, 140, .12) 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
-}
-.dark .bg-dot-pattern {
-  background-image: radial-gradient(rgba(151, 240, 254, .08) 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
-}
-
-.custom-dot-pattern {
-  background-image: radial-gradient(#CFDDE3 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-.dark .custom-dot-pattern,
-.dark .dot-pattern {
-  background-image: radial-gradient(rgba(151, 240, 254, .08) 1px, transparent 1px);
-}
-
-.dot-pattern {
-  background-image: radial-gradient(#CFDDE3 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 
 .lnu-dots {
@@ -72,39 +102,315 @@ html, body {
   background: url(../img/hero.jpg) center/cover;
 }
 
-/* ── 3. مظهر الوضع الليلي (Dark Mode Overrides) ── */
-.view[hidden] {
-  display: none !important;
+/* ── 4. فئات التخطيط والتنسيق الشائعة (Pure CSS Utility Classes) ── */
+.block { display: block; }
+.inline-block { display: inline-block; }
+.inline-flex { display: inline-flex; }
+.flex { display: flex; }
+.grid { display: grid; }
+.hidden { display: none !important; }
+
+.relative { position: relative; }
+.absolute { position: absolute; }
+.fixed { position: fixed; }
+.sticky { position: sticky; }
+
+.top-0 { top: 0; }
+.top-8 { top: 2rem; }
+.bottom-0 { bottom: 0; }
+.bottom-3 { bottom: 0.75rem; }
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.inset-x-0 { left: 0; right: 0; }
+.inset-x-3 { left: 0.75rem; right: 0.75rem; }
+.right-1\/2 { right: 50%; }
+.-top-1\.5 { top: -0.375rem; }
+.-right-1\.5 { right: -0.375rem; }
+
+.z-10 { z-index: 10; }
+.z-20 { z-index: 20; }
+.z-50 { z-index: 50; }
+
+.overflow-hidden { overflow: hidden; }
+.overflow-x-clip { overflow-x: clip; }
+.order-1 { order: 1; }
+.order-2 { order: 2; }
+.shrink-0 { flex-shrink: 0; }
+.antialiased { -webkit-font-smoothing: antialiased; }
+.scroll-smooth { scroll-behavior: smooth; }
+
+/* محاذاة واتجاه Flexbox & Grid */
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.items-end { align-items: flex-end; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-self-center { justify-self: center; }
+
+.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+/* المسافات (Gaps) */
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-5 { gap: 1.25rem; }
+.gap-6 { gap: 1.5rem; }
+.gap-8 { gap: 2rem; }
+.gap-10 { gap: 2.5rem; }
+.gap-12 { gap: 3rem; }
+.gap-16 { gap: 4rem; }
+.gap-y-12 { row-gap: 3rem; }
+
+/* الأبعاد (Width & Height) */
+.w-full { width: 100%; }
+.w-auto { width: auto; }
+.w-2\.5 { width: 0.625rem; }
+.w-5 { width: 1.25rem; }
+.w-8 { width: 2rem; }
+.w-10 { width: 2.5rem; }
+.w-12 { width: 3rem; }
+.w-16 { width: 4rem; }
+
+.h-2\.5 { height: 0.625rem; }
+.h-5 { height: 1.25rem; }
+.h-8 { height: 2rem; }
+.h-10 { height: 2.5rem; }
+.h-12 { height: 3rem; }
+.h-16 { height: 4rem; }
+
+.h-\[28px\] { height: 28px; }
+.h-\[35px\] { height: 35px; }
+.h-\[45px\] { height: 45px; }
+.h-\[46px\] { height: 46px; }
+.h-\[54px\] { height: 54px; }
+.h-\[65px\] { height: 65px; }
+.h-\[106px\] { height: 106px; }
+.h-\[300px\] { height: 300px; }
+
+.min-h-\[78px\] { min-height: 78px; }
+.min-h-screen { min-height: 100vh; }
+
+.max-w-\[1536px\] { max-width: 1536px; }
+.max-w-\[240px\] { max-width: 240px; }
+.max-w-\[584px\] { max-width: 584px; }
+.max-w-\[670px\] { max-width: 670px; }
+.max-w-2xl { max-width: 42rem; }
+.max-w-6xl { max-width: 72rem; }
+.max-w-7xl { max-width: 80rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+
+/* الحواف الخارجية والداخلية (Margins & Paddings) */
+.-mt-6 { margin-top: -1.5rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
+.mt-8 { margin-top: 2rem; }
+.mt-10 { margin-top: 2.5rem; }
+
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-5 { margin-bottom: 1.25rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mb-8 { margin-bottom: 2rem; }
+.mb-9 { margin-bottom: 2.25rem; }
+.mb-12 { margin-bottom: 3rem; }
+.mb-14 { margin-bottom: 3.5rem; }
+.mr-2 { margin-right: 0.5rem; }
+
+.p-1 { padding: 0.25rem; }
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 0.75rem; }
+.p-6 { padding: 1.5rem; }
+.p-8 { padding: 2rem; }
+
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.px-7 { padding-left: 1.75rem; padding-right: 1.75rem; }
+.px-8 { padding-left: 2rem; padding-right: 2rem; }
+
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-16 { padding-top: 4rem; padding-bottom: 4rem; }
+.py-20 { padding-top: 5rem; padding-bottom: 5rem; }
+
+.pt-4 { padding-top: 1rem; }
+.pt-5 { padding-top: 1.25rem; }
+.pt-6 { padding-top: 1.5rem; }
+.pt-12 { padding-top: 3rem; }
+
+.pb-1 { padding-bottom: 0.25rem; }
+.pb-6 { padding-bottom: 1.5rem; }
+.pb-24 { padding-bottom: 6rem; }
+
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-5 > * + * { margin-top: 1.25rem; }
+.space-y-6 > * + * { margin-top: 1.5rem; }
+
+/* الألوان والخلفيات */
+.bg-white { background-color: #FFFFFF; }
+.bg-white\/95 { background-color: rgba(255, 255, 255, 0.95); }
+.bg-\[\#F4F8F9\] { background-color: #F4F8F9; }
+.bg-light-bg { background-color: var(--light-bg); }
+.bg-light-surface { background-color: var(--light-surface); }
+.bg-primary-container { background-color: var(--primary-container); }
+.bg-secondary-container { background-color: var(--secondary-container); }
+.bg-secondary-container\/40 { background-color: rgba(227, 240, 241, 0.4); }
+.bg-surface-container-low { background-color: var(--surface-container-low); }
+.bg-amber-100 { background-color: #FEF3C7; }
+
+.text-white { color: #FFFFFF; }
+.text-white\/75 { color: rgba(255, 255, 255, 0.75); }
+.text-white\/80 { color: rgba(255, 255, 255, 0.80); }
+.text-white\/85 { color: rgba(255, 255, 255, 0.85); }
+.text-light-text-primary { color: var(--light-text-primary); }
+.text-light-text-secondary { color: var(--light-text-secondary); }
+.text-primary { color: var(--primary); }
+.text-primary-container { color: var(--primary-container); }
+.text-secondary { color: var(--secondary); }
+.text-amber-900 { color: #78350F; }
+
+/* الحدود والاستدارة */
+.border { border: 1px solid var(--light-border); }
+.border-b { border-bottom: 1px solid var(--light-border); }
+.border-t { border-top: 1px solid var(--light-border); }
+.border-light-border { border-color: var(--light-border); }
+.border-\[\#D3E4E6\] { border-color: #D3E4E6; }
+.border-\[\#E3E5E8\] { border-color: #E3E5E8; }
+.border-white\/20 { border-color: rgba(255, 255, 255, 0.2); }
+.border-dashed { border-style: dashed; }
+.border-transparent { border-color: transparent; }
+
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-\[20px\] { border-radius: 20px; }
+.rounded-\[28px\] { border-radius: 28px; }
+.rounded-full { border-radius: 9999px; }
+
+.divide-y > * + * { border-top: 1px solid var(--light-border); }
+.divide-light-border > * + * { border-color: var(--light-border); }
+
+/* الخطوط والنصوص */
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+
+.text-\[11px\] { font-size: 11px; }
+.text-\[13px\] { font-size: 13px; }
+.text-\[17px\] { font-size: 17px; }
+.text-\[20px\] { font-size: 20px; }
+.text-\[24px\] { font-size: 24px; }
+.text-\[28px\] { font-size: 28px; }
+.text-\[32px\] { font-size: 32px; }
+.text-\[36px\] { font-size: 36px; }
+
+.text-headline-lg { font-size: 2rem; line-height: 2.5rem; }
+.text-label-md { font-size: 0.875rem; line-height: 1.25rem; }
+
+.font-bold { font-weight: 700; }
+.font-semibold { font-weight: 600; }
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+
+.leading-6 { line-height: 1.5rem; }
+.leading-7 { line-height: 1.75rem; }
+.leading-\[1\.25\] { line-height: 1.25; }
+.leading-\[1\.3\] { line-height: 1.3; }
+.leading-\[1\.35\] { line-height: 1.35; }
+.leading-\[1\.8\] { line-height: 1.8; }
+.tracking-tight { letter-spacing: -0.025em; }
+
+/* الظلال والتأثيرات */
+.shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+.shadow-\[0_8px_24px_-4px_rgba\(13\,59\,71\,0\.06\)\] { box-shadow: 0 8px 24px -4px rgba(13, 59, 71, 0.06); }
+.shadow-\[0_8px_30px_-12px_rgba\(0\,0\,0\,0\.12\)\] { box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.12); }
+.shadow-\[0_20px_50px_-12px_rgba\(0\,0\,0\,0\.18\)\] { box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.18); }
+
+.backdrop-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+.transition { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.transition-all { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.transition-colors { transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
+.duration-300 { transition-duration: 300ms; }
+
+.hover\:opacity-90:hover { opacity: 0.9; }
+.hover\:underline:hover { text-decoration: underline; }
+.hover\:bg-surface-container:hover { background-color: var(--surface-container); }
+.hover\:bg-surface-container-low:hover { background-color: var(--surface-container-low); }
+.hover\:text-primary:hover { color: var(--primary-container); }
+.resize-none { resize: none; }
+
+/* ── 5. قواعد التجاوب (Responsive Breakpoints) ── */
+@media (min-width: 640px) {
+  .sm\:h-\[35px\] { height: 35px; }
+  .sm\:h-\[380px\] { height: 380px; }
+  .sm\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
 }
 
-.dark [class*="bg-light-surface"]:not([class*="dark:bg"]) {
-  background-color: #202226;
+@media (min-width: 768px) {
+  .md\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .md\:p-8 { padding: 2rem; }
+  .md\:pb-0 { padding-bottom: 0; }
+  .md\:pt-0 { padding-top: 0; }
+  .md\:divide-y-0 > * + * { border-top-width: 0; }
+  .md\:divide-x > * + * { border-left-width: 1px; }
+  .md\:divide-x-reverse > * + * { border-right-width: 1px; border-left-width: 0; }
+  .md\:gap-8 { gap: 2rem; }
+  .md\:hidden { display: none !important; }
+  .md\:col-span-1 { grid-column: span 1 / span 1; }
 }
-.dark [class*="bg-light-bg"]:not([class*="dark:bg"]) {
-  background-color: #1C1C1C;
+
+@media (min-width: 1024px) {
+  .lg\:flex { display: flex !important; }
+  .lg\:block { display: block !important; }
+  .lg\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .lg\:grid-cols-\[1fr_584px\] { grid-template-columns: 1fr 584px; }
+  .lg\:grid-cols-\[2fr_3fr\] { grid-template-columns: 2fr 3fr; }
+  .lg\:gap-16 { gap: 4rem; }
+  .lg\:py-28 { padding-top: 7rem; padding-bottom: 7rem; }
+  .lg\:text-\[38px\] { font-size: 38px; }
+  .lg\:text-\[52px\] { font-size: 52px; }
+  .lg\:justify-self-end { justify-self: end; }
 }
-.dark [class*="border-light-border"]:not([class*="dark:border"]) {
-  border-color: #33383D;
+
+/* ── 6. مظهر الوضع الليلي (Dark Mode Styles) ── */
+.dark body {
+  background-color: var(--dark-bg);
+  color: var(--dark-text-primary);
 }
-.dark [class~="text-light-text-primary"]:not([class*="dark:text"]) {
-  color: #F4F4F8;
-}
-.dark [class*="text-light-text-secondary"]:not([class*="dark:text"]) {
-  color: #A9A9B0;
-}
-.dark [class~="text-primary"]:not([class*="dark:text"]) {
-  color: #F4F4F8;
-}
-.dark [class~="text-secondary"]:not([class*="dark:text"]) {
-  color: #7FD0D6;
-}
-.dark [class*="bg-surface-container"]:not([class*="dark:bg"]) {
-  background-color: #2a3138;
-}
-.dark [class~="bg-primary-container"]:not([class*="dark:bg"]),
-.dark [class~="bg-primary"]:not([class*="dark:bg"]) {
-  background-color: #0D2530;
-}
+
+.dark .dark\:bg-dark-bg { background-color: var(--dark-bg); }
+.dark .dark\:bg-dark-surface { background-color: var(--dark-surface); }
+.dark .dark\:bg-dark-surface\/95 { background-color: rgba(32, 34, 38, 0.95); }
+.dark .dark\:bg-\[\#0D2530\] { background-color: #0D2530; }
+.dark .dark\:bg-amber-950\/60 { background-color: rgba(69, 26, 3, 0.6); }
+.dark .dark\:bg-secondary-fixed-dim { background-color: var(--secondary-fixed-dim); }
+.dark .dark\:bg-tertiary-container { background-color: var(--tertiary-container); }
+
+.dark .dark\:text-dark-text-primary { color: var(--dark-text-primary); }
+.dark .dark\:text-dark-text-secondary { color: var(--dark-text-secondary); }
+.dark .dark\:text-secondary-fixed-dim { color: var(--secondary-fixed-dim); }
+.dark .dark\:text-secondary-fixed { color: var(--secondary-fixed); }
+.dark .dark\:text-primary-fixed { color: #bfe9f8; }
+.dark .dark\:text-amber-200 { color: #fde68a; }
+.dark .dark\:hover\:text-white:hover { color: #ffffff; }
+
+.dark .dark\:border-dark-border { border-color: var(--dark-border); }
+.dark .dark\:divide-dark-border > * + * { border-color: var(--dark-border); }
+
 .dark input,
 .dark select,
 .dark textarea {
@@ -112,19 +418,11 @@ html, body {
   color: #F4F4F8;
   border-color: #33383D;
 }
-.dark [class*="bg-emerald-100"] {
-  background-color: rgba(16, 185, 129, .15);
-  color: #6ee7b7;
-}
-.dark [class*="bg-amber-100"] {
-  background-color: rgba(245, 158, 11, .15);
-  color: #fcd34d;
-}
 .dark .lnu-logo {
   filter: brightness(1.8) saturate(1.1);
 }
 
-/* ── 4. شريط التنقل والتنبيهات (Navigation & Toast) ── */
+/* ── 7. شريط التنقل والتنبيهات (Navigation & Toast) ── */
 .nav-active {
   color: #298084 !important;
   font-weight: 700;
@@ -149,7 +447,7 @@ html, body {
   display: none;
 }
 
-/* ── 5. تنسيقات لوحة الإدارة (Admin Layout & Sidebar) ── */
+/* ── 8. تنسيقات لوحة الإدارة (Admin Layout & Sidebar) ── */
 .adm {
   display: flex;
   gap: 16px;
@@ -246,7 +544,7 @@ html, body {
   margin-bottom: 12px;
 }
 
-/* ── 6. مفاتيح التبديل والبطاقات (Toggles & Cards) ── */
+/* ── 9. مفاتيح التبديل والبطاقات (Toggles & Cards) ── */
 .tg {
   width: 42px;
   height: 24px;
@@ -292,7 +590,7 @@ html, body {
   color: #92400e;
 }
 
-/* ── 7. العناصر العامة والنماذج (General UI & Forms) ── */
+/* ── 10. العناصر العامة والنماذج (General UI & Forms) ── */
 .cb {
   max-height: 150px;
   overflow: auto;
@@ -363,6 +661,7 @@ label.op {
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
+  border: 0;
 }
 .bt.sb {
   height: 34px;
@@ -467,7 +766,7 @@ label.op {
   font-weight: 700;
 }
 
-/* ── 8. خلايا التقويم (Calendar Cells) ── */
+/* ── 11. خلايا التقويم (Calendar Cells) ── */
 .cell {
   min-height: 112px;
   padding: 8px;
@@ -520,6 +819,9 @@ label.op {
   border-radius: 99px;
   font-size: 13px;
   font-weight: 700;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 .seg .on {
   background: #298084;
@@ -538,7 +840,7 @@ label.op {
   font-size: 13px;
 }
 
-/* ── 9. النوافذ المنبثقة والجداول (Modals & Tables) ── */
+/* ── 12. النوافذ المنبثقة والجداول (Modals & Tables) ── */
 #mdl {
   position: fixed;
   inset: 0;
@@ -596,6 +898,9 @@ td, th {
   margin-inline-end: 8px;
   color: #298084;
   font-weight: 700;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .st {
@@ -627,7 +932,7 @@ td, th {
   color: #1F6366 !important;
 }
 
-/* ── 10. التجاوب مع الشاشات الصغيرة (Responsive Media Queries) ── */
+/* ── 13. التجاوب للأجهزة الصغيرة (Media Queries for App) ── */
 @media (max-width: 900px) {
   .sbar {
     position: fixed;
@@ -678,7 +983,7 @@ td, th {
   }
 }
 
-/* ── 11. مؤشر التحميل (Loading Spinner & Page Loader) ── */
+/* ── 14. مؤشر التحميل (Loading Spinner & Page Loader) ── */
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -716,4 +1021,3 @@ td, th {
   padding: 64px 20px;
   min-height: 200px;
 }
-
