@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ClubMemberRole, ManagerScope, Page, RegStatus } from "@/generated/prisma/enums";
+import { ClubMemberRole, GroupType, ManagerScope, Page, RegStatus } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
@@ -13,9 +13,14 @@ export const GET = handle(async (req) => {
   const params = Object.fromEntries(qs(req));
   const groupId = params.groupId as string | undefined;
   const status = params.status as RegStatus | undefined;
+  const type = params.type as GroupType | undefined;
 
   const where: Record<string, unknown> = {};
-  if (groupId) where.groupId = groupId;
+  if (groupId) {
+    where.groupId = groupId;
+  } else if (type && Object.values(GroupType).includes(type)) {
+    where.group = { type };
+  }
   if (status && Object.values(RegStatus).includes(status)) where.status = status;
 
   const rows = await prisma.clubMembership.findMany({

@@ -368,11 +368,12 @@ async function submit() {
 /* ════════════════════════════════════════
    CLUB MEMBERSHIP PAGE (join.html)
    ════════════════════════════════════════ */
+let JOIN_TYPE = 'club';
+
 async function joinClub(preselectedId) {
   const root = $('#join-root');
   if (!root) return;
 
-  // نتأكد إن بيانات المجموعات والكليات موجودة
   if (!GR || !GR.length) {
     try {
       const grpRes = await api('/groups');
@@ -391,48 +392,72 @@ async function joinClub(preselectedId) {
     }
   }
 
-  // فرز الأندية والأسر
-  const clubs = GR.filter(g => g.type === 'club');
-  const families = GR.filter(g => g.type === 'family');
+  // تحديد النوع الابتدائي من الـ URL إن وجد
+  const urlParams = new URLSearchParams(location.search);
+  const qType = (urlParams.get('type') || '').toLowerCase();
+  if (qType === 'family' || qType === 'club') {
+    JOIN_TYPE = qType;
+  } else if (preselectedId) {
+    const found = GR.find(g => g.id === preselectedId);
+    if (found) JOIN_TYPE = found.type === 'family' ? 'family' : 'club';
+  }
 
-  // خيارات الكليات المتاحة
+  renderJoinForm(preselectedId);
+}
+
+function renderJoinForm(preselectedId) {
+  const root = $('#join-root');
+  if (!root) return;
+
+  const isClub = JOIN_TYPE === 'club';
+  const currentList = GR.filter(g => g.type === (isClub ? 'club' : 'family'));
+
   const collegesOpts = (META.colleges && META.colleges.length)
     ? META.colleges.map(c => `<option value="${E(c.name)}">${E(c.name)}</option>`).join('')
     : '<option value="">اختر الكلية</option>';
 
-  const clubOptions = clubs.map(c =>
-    `<option value="${c.id}"${c.id === preselectedId ? ' selected' : ''}>نادي: ${E(c.name)} — ${E(at(c).org)}</option>`
-  ).join('');
-
-  const familyOptions = families.map(f =>
-    `<option value="${f.id}"${f.id === preselectedId ? ' selected' : ''}>أسرة: ${E(f.name)} — ${E(at(f).org)}</option>`
+  const entityOpts = currentList.map(item =>
+    `<option value="${item.id}"${item.id === preselectedId ? ' selected' : ''}>${E(item.name)} — ${E(at(item).org)}</option>`
   ).join('');
 
   root.innerHTML = `
+    <!-- تبويبات التبديل الواضحة بين الأندية والأسر -->
+    <div style="display:flex;gap:10px;margin-bottom:24px;border-bottom:2px solid #e5e7eb;padding-bottom:12px">
+      <button type="button" id="tab-btn-club" class="bt ${isClub ? '' : 'b2'}" style="flex:1;justify-content:center;gap:8px;font-size:15px;padding:10px">
+        <span class="material-symbols-outlined text-base">groups</span>الانضمام لنادٍ طلابي
+      </button>
+      <button type="button" id="tab-btn-family" class="bt ${!isClub ? '' : 'b2'}" style="flex:1;justify-content:center;gap:8px;font-size:15px;padding:10px">
+        <span class="material-symbols-outlined text-base">diversity_3</span>الانضمام لأسرة طلابية
+      </button>
+    </div>
+
     <div style="margin-bottom:20px">
-      <div class="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-primary/10 text-primary dark:text-secondary-fixed-dim text-xs font-bold mb-3">
-        <span class="material-symbols-outlined text-sm">badge</span>عضويات الأندية والأسر الطلابية
+      <div class="inline-flex items-center gap-2 h-7 px-3 rounded-full ${isClub ? 'bg-primary/10 text-primary' : 'bg-amber-500/10 text-amber-700'} text-xs font-bold mb-3">
+        <span class="material-symbols-outlined text-sm">${isClub ? 'badge' : 'diversity_3'}</span>
+        ${isClub ? 'عضويات الأندية الطلابية' : 'عضويات الأسر الطلابية'}
       </div>
-      <h1 style="font-size:28px;font-weight:700;margin-bottom:8px">طلب انضمام للأندية والأسر الطلابية</h1>
+      <h1 style="font-size:26px;font-weight:700;margin-bottom:8px">
+        ${isClub ? 'طلب انضمام لعضوية نادٍ طلابي' : 'طلب انضمام لأسرة طلابية'}
+      </h1>
       <p class="mu" style="font-size:14px;line-height:1.7">
-        تتيح لك المنصة الانضمام للأندية التخصصية والأسر الطلابية لتنمية مواهبك والمشاركة في الفعاليات والأنشطة الجامعية.
-        اختر النادي أو الأسرة وسجّل بياناتك ليتم التواصل معك واعتماد عضويتك.
+        ${isClub
+          ? 'الأندية الطلابية هي مساحتك لاكتساب المهارات والقيادة وتنفيذ المبادرات والأنشطة التخصصية. اختر النادي الذي تود الانضمام إليه وسجّل بياناتك ليتم اعتماد عضويتك.'
+          : 'الأسر الطلابية هي مجتمعك الجامعي للمشاركة في الأنشطة الاجتماعية والثقافية والترفيهية والخدمة العامة. اختر الأسرة وسجّل بياناتك ليتم التواصل معك.'}
       </p>
     </div>
 
-    ${(clubs.length === 0 && families.length === 0) ? `
+    ${currentList.length === 0 ? `
       <div class="cd fm" style="text-align:center;padding:32px 20px">
-        <span class="material-symbols-outlined" style="font-size:48px;color:#9ca3af;margin-bottom:8px">groups</span>
-        <p class="mu" style="font-size:16px">لا توجد أندية أو أسر طلابية متاحة للتسجيل حالياً.</p>
+        <span class="material-symbols-outlined" style="font-size:48px;color:#9ca3af;margin-bottom:8px">${isClub ? 'groups' : 'diversity_3'}</span>
+        <p class="mu" style="font-size:16px">لا توجد ${isClub ? 'أندية طلابية' : 'أسر طلابية'} متاحة للتسجيل حالياً.</p>
         <div style="margin-top:16px"><a class="bt" href="index.html">العودة للرئيسية</a></div>
       </div>
     ` : `
       <form id="jf" novalidate class="cd fm">
-        <label>١. اختيار النادي أو الأسرة
+        <label>١. اختيار ${isClub ? 'النادي الطلابي' : 'الأسرة الطلابية'}
           <select id="j-g" class="in">
-            <option value="">— اختر النادي أو الأسرة الطلابية —</option>
-            ${clubs.length ? `<optgroup label="الأندية الطلابية">${clubOptions}</optgroup>` : ''}
-            ${families.length ? `<optgroup label="الأسر الطلابية">${familyOptions}</optgroup>` : ''}
+            <option value="">— اختر ${isClub ? 'النادي' : 'الأسرة'} —</option>
+            ${entityOpts}
           </select>
         </label>
 
@@ -451,20 +476,21 @@ async function joinClub(preselectedId) {
           <input id="j-d" class="in" placeholder="مثال: علوم الحاسب، الذكاء الاصطناعي، طب وجراحة، تكنولوجيا المعلومات...">
         </label>
 
-        <!-- honeypot: يجب أن يظل فارغاً للحماية من السبام -->
+        <!-- honeypot: حماية من السبام -->
         <input name="website" id="j-web" style="display:none" tabindex="-1" autocomplete="off">
         <div id="j-err" class="er"></div>
-        <button class="bt" id="j-btn" style="width:100%;justify-content:center;gap:8px">تقديم طلب الانضمام</button>
+        <button class="bt" id="j-btn" style="width:100%;justify-content:center;gap:8px">
+          تقديم طلب الانضمام ${isClub ? 'للنادي' : 'للأسرة'}
+        </button>
       </form>
     `}
   `;
 
   function updateEntityCard() {
     const cid = $('#j-g')?.value;
-    const item = GR.find(c => c.id === cid);
+    const item = currentList.find(c => c.id === cid);
     const infoBox = $('#j-g-info');
     if (item && infoBox) {
-      const isClub = item.type === 'club';
       const borderCol = isClub ? 'var(--primary, #006a72)' : '#d97706';
       const tagBg = isClub ? 'background:#e0f2fe;color:#0369a1' : 'background:#fef3c7;color:#92400e';
       const tagText = isClub ? 'نادي طلابي معتمد' : 'أسرة طلابية معتمدة';
@@ -483,13 +509,21 @@ async function joinClub(preselectedId) {
     }
   }
 
+  $('#tab-btn-club')?.addEventListener('click', () => {
+    JOIN_TYPE = 'club';
+    renderJoinForm();
+  });
+
+  $('#tab-btn-family')?.addEventListener('click', () => {
+    JOIN_TYPE = 'family';
+    renderJoinForm();
+  });
+
   const sel = $('#j-g');
   if (sel) {
     sel.addEventListener('change', updateEntityCard);
-    if (preselectedId) {
-      if (GR.some(c => c.id === preselectedId)) {
-        sel.value = preselectedId;
-      }
+    if (preselectedId && currentList.some(c => c.id === preselectedId)) {
+      sel.value = preselectedId;
       updateEntityCard();
     }
   }
@@ -608,26 +642,31 @@ const PAGE_MAP = {
   CLUBS: 'clubs', FAMILIES: 'families',
   REQUESTS: 'reqs', OFFICES: 'offices',
   COLLEGES: 'colleges', USERS: 'users',
-  PROFILE: 'profile', MEMBERSHIPS: 'memberships',
+  PROFILE: 'profile',
+  MEMBERSHIPS: 'club_members',
+  CLUB_MEMBERS: 'club_members',
+  FAMILY_MEMBERS: 'family_members',
 };
 const PG = [
   ['dash','المؤشرات'], ['events','الأحداث'], ['news','الأخبار'],
   ['clubs','الأندية'], ['families','الأسر'], ['reqs','الطلبات'],
-  ['memberships','عضويات الأندية والأسر'],
+  ['club_members','عضويات الأندية'],
+  ['family_members','عضويات الأسر'],
   ['offices','المكاتب'], ['colleges','الكليات والبرامج'], ['users','المستخدمون والصلاحيات'],
   ['profile','الملف الشخصي'],
 ];
 const ICO = {
   dash:'dashboard', events:'event', news:'newspaper',
   clubs:'groups', families:'diversity_3', reqs:'how_to_reg',
-  memberships:'badge',
+  club_members:'groups',
+  family_members:'diversity_3',
   offices:'apartment', colleges:'school', users:'manage_accounts',
   profile:'person',
 };
 const GRP = [
   ['', ['dash']],
   ['المحتوى', ['events','news','clubs','families']],
-  ['المتابعة', ['reqs','memberships']],
+  ['المتابعة', ['reqs','club_members','family_members']],
   ['الإدارة', ['offices','colleges','users']],
   ['الحساب', ['profile']],
 ];
@@ -788,7 +827,7 @@ PGS._grp = async (type) => {
             <td>${E(g.head)}</td>
             <td>${E(at(g).org)}</td>
             <td>${E(at(g).sup)}</td>
-            ${ac(g.canManage ? [['gmb:' + g.id, 'الأعضاء (' + (g.memberCount || 0) + ')'], ['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']] : [['gmb:' + g.id, 'الأعضاء (' + (g.memberCount || 0) + ')' ]])}
+            ${ac(g.canManage ? [['gmb:' + (type === 'CLUB' ? 'CLUB' : 'FAMILY') + ':' + g.id, 'الأعضاء (' + (g.memberCount || 0) + ')'], ['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']] : [['gmb:' + (type === 'CLUB' ? 'CLUB' : 'FAMILY') + ':' + g.id, 'الأعضاء (' + (g.memberCount || 0) + ')' ]])}
           </tr>`),
       );
   } catch (e) {
@@ -877,68 +916,86 @@ PGS.users = async () => {
   }
 };
 
-PGS.memberships = async () => {
-  try {
-    const groups = (await api('/admin/groups')) || [];
-    const clubs = groups.filter(g => (g.type || '').toUpperCase() === 'CLUB');
-    const families = groups.filter(g => (g.type || '').toUpperCase() === 'FAMILY');
+let CURRENT_MB_TYPE = 'CLUB';
+let CACHED_MEMBERSHIPS = [];
 
-    const clubOptions = clubs.map(g => `<option value="${g.id}">نادي: ${E(g.name)}</option>`).join('');
-    const familyOptions = families.map(g => `<option value="${g.id}">أسرة: ${E(g.name)}</option>`).join('');
-    
+async function renderMembershipsView(type) {
+  CURRENT_MB_TYPE = type;
+  const isClub = type === 'CLUB';
+  const entityTitle = isClub ? 'عضويات الأندية الطلابية' : 'عضويات الأسر الطلابية';
+  const entitySingular = isClub ? 'نادي' : 'أسرة';
+  const entityPlural = isClub ? 'الأندية' : 'الأسر';
+
+  try {
+    const groups = (await api('/admin/groups?type=' + type)) || [];
+    const groupOpts = groups.map(g => `<option value="${g.id}">${entitySingular}: ${E(g.name)}</option>`).join('');
+
     $('#adm-b').innerHTML = `
+      <div style="margin-bottom:16px">
+        <h2 style="font-size:22px;font-weight:700;margin-bottom:4px">${entityTitle}</h2>
+        <p class="mu sm">إدارة ومتابعة طلبات الانضمام واعتماد العضويات وتحديد الصلاحيات واستخراج التقارير الرسمية.</p>
+      </div>
       <div class="fx" style="margin-bottom:14px;gap:8px;flex-wrap:wrap;align-items:center">
         <select id="mb-g" class="in" style="max-width:280px">
-          <option value="">— كل الأندية والأسر —</option>
-          ${clubs.length ? `<optgroup label="الأندية الطلابية">${clubOptions}</optgroup>` : ''}
-          ${families.length ? `<optgroup label="الأسر الطلابية">${familyOptions}</optgroup>` : ''}
+          <option value="">— كل ${entityPlural} الطلابية —</option>
+          ${groupOpts}
         </select>
         <select id="mb-st" class="in" style="max-width:160px">
           <option value="">كل الحالات</option>
-          <option value="NEW">جديد (قيد المراجعة)</option>
+          <option value="NEW">قيد المراجعة</option>
           <option value="ACCEPTED">مقبول</option>
           <option value="REJECTED">مرفوض</option>
         </select>
         <span style="flex:1"></span>
-        <button class="bt" data-a="mba:">+ إضافة عضو يدوي</button>
+        <button class="bt b2" data-a="mb-rpt:${type}" style="gap:6px">
+          <span class="material-symbols-outlined text-sm">print</span>استخراج تقرير
+        </button>
+        <button class="bt" data-a="mba:${type}">+ إضافة عضو يدوي</button>
       </div>
       <div id="mb-t"><div class="page-loader"><span class="spinner lg"></span><span class="mu sm">جاري التحميل...</span></div></div>`;
 
-    await loadMembershipsList();
-    $('#mb-g').addEventListener('change', loadMembershipsList);
-    $('#mb-st').addEventListener('change', loadMembershipsList);
+    await loadMembershipsList(type);
+    $('#mb-g').addEventListener('change', () => loadMembershipsList(type));
+    $('#mb-st').addEventListener('change', () => loadMembershipsList(type));
   } catch (e) {
     $('#adm-b').innerHTML = `<p class="er">${E(e.message)}</p>`;
   }
-};
+}
 
-let CACHED_MEMBERSHIPS = [];
+PGS.club_members = async () => { await renderMembershipsView('CLUB'); };
+PGS.family_members = async () => { await renderMembershipsView('FAMILY'); };
+PGS.memberships = async () => { await renderMembershipsView('CLUB'); };
 
-async function loadMembershipsList() {
+async function loadMembershipsList(type = CURRENT_MB_TYPE) {
   const gid = ($('#mb-g') || {}).value || '';
   const st  = ($('#mb-st') || {}).value || '';
   let url = '/admin/memberships';
   const qArr = [];
-  if (gid) qArr.push('groupId=' + encodeURIComponent(gid));
-  if (st)  qArr.push('status=' + encodeURIComponent(st));
+  if (gid) {
+    qArr.push('groupId=' + encodeURIComponent(gid));
+  } else {
+    qArr.push('type=' + encodeURIComponent(type));
+  }
+  if (st) qArr.push('status=' + encodeURIComponent(st));
   if (qArr.length) url += '?' + qArr.join('&');
 
   try {
     const rows = await api(url);
     CACHED_MEMBERSHIPS = rows;
-    renderMembershipsTable(rows);
+    renderMembershipsTable(rows, type);
   } catch (e) {
     $('#mb-t').innerHTML = `<p class="er">${E(e.message)}</p>`;
   }
 }
 
-function renderMembershipsTable(rows) {
+function renderMembershipsTable(rows, type = CURRENT_MB_TYPE) {
   const MBROLES = { SUPERVISOR: 'مشرف', MANAGER: 'مسؤول' };
   const SCOPES  = { GLOBAL: 'مسؤول عام', COLLEGE: 'مسؤول كلية' };
-  const ST_LABEL = { NEW: 'جديد', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
+  const ST_LABEL = { NEW: 'قيد المراجعة', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
+  const isClub = type === 'CLUB';
 
   $('#mb-t').innerHTML = tbl(
-    ['#', 'العضو', 'الكود / القومي', 'الكلية / القسم', 'التواصل', 'الكيان (نادي / أسرة)', 'الصفة والصلاحية', 'الحالة', ''],
+    ['#', 'العضو', 'الكود / القومي', 'الكلية / القسم', 'التواصل', isClub ? 'النادي الطلابي' : 'الأسرة الطلابية', 'الصفة والصلاحية', 'الحالة', ''],
     rows.map((m, idx) => {
       let roleDesc = `<span class="bd" style="${m.role === 'MANAGER' ? 'background:#e0f2fe;color:#0369a1' : 'background:#fef3c7;color:#92400e'}">${MBROLES[m.role] || m.role}</span>`;
       if (m.role === 'MANAGER') {
@@ -948,18 +1005,13 @@ function renderMembershipsTable(rows) {
         roleDesc += '<br><span class="mu sm">يحدد الليدر صلاحياته</span>';
       }
 
-      const isClub = (m.groupType || '').toUpperCase() === 'CLUB';
-      const entityBadge = isClub
-        ? '<span class="bd" style="background:#e0f2fe;color:#0369a1;font-size:10px">نادي</span>'
-        : '<span class="bd" style="background:#fef3c7;color:#92400e;font-size:10px">أسرة</span>';
-
       return `<tr>
         <td>${idx + 1}</td>
         <td><b>${E(m.fullName)}</b></td>
         <td class="sm" dir="ltr">كود: ${E(m.studentId)}<br><span class="mu sm">قومي: ${E(m.nationalId)}</span></td>
         <td>${E(m.college)}<br><span class="mu sm">${E(m.department)}</span></td>
         <td class="sm" dir="ltr">موبايل: ${E(m.phone)}<br>واتساب: <a href="https://wa.me/2${E(m.whatsapp)}" target="_blank" style="color:#10B981;font-weight:700">${E(m.whatsapp)}</a></td>
-        <td><b>${E(m.groupName)}</b> ${entityBadge}</td>
+        <td><b>${E(m.groupName)}</b></td>
         <td>${roleDesc}</td>
         <td><span class="bd ${m.status === 'NEW' ? 'nw' : m.status === 'ACCEPTED' ? '' : 'cl'}">${ST_LABEL[m.status] || m.status}</span></td>
         ${ac([
@@ -1053,15 +1105,16 @@ async function saveMembershipRole(id) {
   }
 }
 
-async function membershipAddModal() {
-  const groups = (await api('/admin/groups')) || [];
-  const groupOpts = groups.map(g => `<option value="${g.id}">${(g.type || '').toUpperCase() === 'CLUB' ? 'نادي' : 'أسرة'}: ${E(g.name)}</option>`).join('');
+async function membershipAddModal(type = CURRENT_MB_TYPE) {
+  const isClub = type === 'CLUB';
+  const groups = (await api('/admin/groups?type=' + type)) || [];
+  const groupOpts = groups.map(g => `<option value="${g.id}">${E(g.name)}</option>`).join('');
   const colOpts = (META.colleges || []).map(c => `<option value="${E(c.name)}">${E(c.name)}</option>`).join('');
 
   modal(`
-    <h3>إضافة عضو في نادٍ أو أسرة يدوياً</h3>
+    <h3>إضافة عضو في ${isClub ? 'نادٍ طلابي' : 'أسرة طلابية'} يدوياً</h3>
     <div class="fm">
-      <label>النادي أو الأسرة
+      <label>${isClub ? 'النادي الطلابي' : 'الأسرة الطلابية'}
         <select id="f-ma-g" class="in">${groupOpts}</select>
       </label>
       <div class="g2">
@@ -1119,6 +1172,187 @@ async function saveManualMembership() {
     await loadMembershipsList();
   } catch (e) {
     if ($('#f-ma-er')) $('#f-ma-er').textContent = e.message;
+  }
+}
+
+/* ════════════════════════════════════════
+   MEMBERSHIP REPORT SYSTEM (Excel / CSV / PDF)
+   ════════════════════════════════════════ */
+async function membershipExportModal(type = CURRENT_MB_TYPE) {
+  const isClub = type === 'CLUB';
+  const entityTitle = isClub ? 'الأندية الطلابية' : 'الأسر الطلابية';
+  const entityPlural = isClub ? 'كل الأندية' : 'كل الأسر';
+
+  const groups = (await api('/admin/groups?type=' + type)) || [];
+  const currentGid = ($('#mb-g') || {}).value || '';
+  const currentSt = ($('#mb-st') || {}).value || '';
+
+  const groupOpts = groups.map(g =>
+    `<option value="${g.id}"${g.id === currentGid ? ' selected' : ''}>${E(g.name)}</option>`
+  ).join('');
+
+  modal(`
+    <h3>📊 استخراج تقرير عضويات ${entityTitle}</h3>
+    <div class="fm">
+      <label>نطاق التقرير
+        <select id="rpt-mb-g" class="in">
+          <option value="">— ${entityPlural} —</option>
+          ${groupOpts}
+        </select>
+      </label>
+      <label>حالة الطلبات
+        <select id="rpt-mb-st" class="in">
+          <option value="">كل الحالات</option>
+          <option value="ACCEPTED"${currentSt === 'ACCEPTED' ? ' selected' : ''}>المقبولين فقط</option>
+          <option value="NEW"${currentSt === 'NEW' ? ' selected' : ''}>قيد المراجعة فقط</option>
+          <option value="REJECTED"${currentSt === 'REJECTED' ? ' selected' : ''}>المرفوضين</option>
+        </select>
+      </label>
+
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+        <button class="bt" id="rpt-mb-btn-xl" style="justify-content:center;gap:8px">
+          <span class="material-symbols-outlined">table_view</span>تحميل تقرير Excel (.xlsx)
+        </button>
+        <button class="bt b2" id="rpt-mb-btn-csv" style="justify-content:center;gap:8px">
+          <span class="material-symbols-outlined">description</span>تحميل تقرير CSV (.csv)
+        </button>
+        <button class="bt b2" id="rpt-mb-btn-print" style="justify-content:center;gap:8px">
+          <span class="material-symbols-outlined">print</span>معاينة وطباعة التقرير (PDF)
+        </button>
+      </div>
+    </div>
+  `);
+
+  const getExportParams = () => {
+    const gid = $('#rpt-mb-g')?.value || '';
+    const st = $('#rpt-mb-st')?.value || '';
+    const q = [];
+    if (gid) q.push('groupId=' + encodeURIComponent(gid));
+    else q.push('type=' + encodeURIComponent(type));
+    if (st) q.push('status=' + encodeURIComponent(st));
+    return q.join('&');
+  };
+
+  $('#rpt-mb-btn-xl').addEventListener('click', () => {
+    window.open('/api/admin/memberships/export?format=xlsx&' + getExportParams());
+  });
+
+  $('#rpt-mb-btn-csv').addEventListener('click', () => {
+    window.open('/api/admin/memberships/export?format=csv&' + getExportParams());
+  });
+
+  $('#rpt-mb-btn-print').addEventListener('click', async () => {
+    const gid = $('#rpt-mb-g')?.value || '';
+    const st = $('#rpt-mb-st')?.value || '';
+    close();
+    await printMembershipsReport(type, gid, st);
+  });
+}
+
+async function printMembershipsReport(type, gid, st) {
+  const isClub = type === 'CLUB';
+  let url = '/admin/memberships?';
+  if (gid) url += 'groupId=' + encodeURIComponent(gid);
+  else url += 'type=' + encodeURIComponent(type);
+  if (st) url += '&status=' + encodeURIComponent(st);
+
+  try {
+    const rows = await api(url);
+    const groups = (await api('/admin/groups?type=' + type)) || [];
+    const entityName = gid ? (groups.find(g => g.id === gid)?.name || '') : (isClub ? 'كافة الأندية الطلابية' : 'كافة الأسر الطلابية');
+    const MBROLES = { SUPERVISOR: 'مشرف', MANAGER: 'مسؤول' };
+    const ST_LABEL = { NEW: 'قيد المراجعة', ACCEPTED: 'مقبول', REJECTED: 'مرفوض' };
+
+    const printWin = window.open('', '_blank');
+    if (!printWin) return toast('يرجى السماح بالنوافذ المنبثقة للطباعة', true);
+
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html dir="rtl" lang="ar">
+      <head>
+        <meta charset="utf-8">
+        <title>تقرير عضويات ${entityName} - جامعة الأقصر الأهلية</title>
+        <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>
+          body { font-family: 'Readex Pro', sans-serif; margin: 24px; color: #111; direction: rtl; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #006a72; padding-bottom: 12px; margin-bottom: 20px; }
+          .logo-box { text-align: right; }
+          .logo-box h1 { font-size: 20px; margin: 0 0 4px 0; color: #006a72; }
+          .logo-box p { margin: 0; font-size: 13px; color: #666; font-weight: 600; }
+          .meta-box { text-align: left; font-size: 12px; color: #555; }
+          .title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+          .summary { display: flex; gap: 16px; margin-bottom: 16px; }
+          .summary-card { padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; }
+          table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+          th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: right; }
+          th { background: #006a72; color: #fff; }
+          tr:nth-child(even) { background: #f9f9f9; }
+          @media print {
+            body { margin: 0; }
+            button { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="logo-box">
+            <h1>جامعة الأقصر الأهلية</h1>
+            <p>مُلتقى — منصة الأنشطة الطلابية | مستقبل له تاريخ</p>
+          </div>
+          <div class="meta-box">
+            <div>تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}</div>
+            <div>إجمالي المسجلين: ${rows.length}</div>
+          </div>
+        </div>
+
+        <div class="title">تقرير عضويات: ${entityName} ${st ? '(' + (ST_LABEL[st] || st) + ')' : ''}</div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم الطالب</th>
+              <th>الكود الجامعي</th>
+              <th>الرقم القومي</th>
+              <th>الكلية / البرنامج</th>
+              <th>رقم الهاتف</th>
+              <th>الكيان</th>
+              <th>الصفة والصلاحية</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><b>${r.fullName}</b></td>
+                <td>${r.studentId}</td>
+                <td>${r.nationalId || '-'}</td>
+                <td>${r.college} - ${r.department || '-'}</td>
+                <td dir="ltr">${r.phone}</td>
+                <td>${r.groupName}</td>
+                <td>${MBROLES[r.role] || r.role}</td>
+                <td>${ST_LABEL[r.status] || r.status}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div style="margin-top:30px;display:flex;justify-content:space-between;padding-top:20px;border-top:1px dashed #ccc">
+          <div>مسؤول الأنشطة الطلابية: ....................</div>
+          <div>رائد الشباب والأنشطة: ....................</div>
+          <div>يعتمد،،</div>
+        </div>
+
+        <script>
+          window.onload = function() { window.print(); };
+        </script>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+  } catch (e) {
+    toast('تعذر إعداد التقرير: ' + e.message, true);
   }
 }
 
@@ -1674,8 +1908,15 @@ async function adm() {
     myPages = PG.map(p => p[0]);
   } else {
     if (!myPages.includes('profile')) myPages.push('profile');
-    if (myPages.includes('clubs') || myPages.includes('families')) {
-      if (!myPages.includes('memberships')) myPages.push('memberships');
+    if (myPages.includes('clubs')) {
+      if (!myPages.includes('club_members')) myPages.push('club_members');
+    }
+    if (myPages.includes('families')) {
+      if (!myPages.includes('family_members')) myPages.push('family_members');
+    }
+    if (myPages.includes('memberships')) {
+      if (!myPages.includes('club_members')) myPages.push('club_members');
+      if (!myPages.includes('family_members')) myPages.push('family_members');
     }
   }
   const pages   = PG.filter(p => myPages.includes(p[0]));
@@ -1811,7 +2052,20 @@ async function act(c) {
   if (k === 'gc' || k === 'gf') {
     await grpForm(k === 'gc' ? 'CLUB' : 'FAMILY', j || i); return;
   }
-  if (k === 'gmb') { S.tab = 'memberships'; S.ev = ''; await adm(); setTimeout(() => { const sel = $('#mb-g'); if (sel) { sel.value = i; loadMembershipsList(); } }, 50); return; }
+  if (k === 'gmb') {
+    if (i === 'CLUB' || i === 'FAMILY') {
+      S.tab = i === 'CLUB' ? 'club_members' : 'family_members';
+      S.ev = '';
+      await adm();
+      setTimeout(() => { const sel = $('#mb-g'); if (sel) { sel.value = j; loadMembershipsList(i); } }, 50);
+      return;
+    }
+    S.tab = 'club_members'; S.ev = ''; await adm();
+    setTimeout(() => { const sel = $('#mb-g'); if (sel) { sel.value = i; loadMembershipsList('CLUB'); } }, 50);
+    return;
+  }
+  if (k === 'mb-rpt') { await membershipExportModal(i); return; }
+  if (k === 'mba') { await membershipAddModal(i || (S.tab === 'family_members' ? 'FAMILY' : 'CLUB')); return; }
   if (k === 'ga') {
     // ga:CLUB:id أو ga:FAMILY:id أو ga:club: (بدون id)
     const type = i.toUpperCase(); const gid = j;
