@@ -25,13 +25,14 @@ export const GET = handle(async (req) => {
   }
   const rows = await prisma.group.findMany({
     where: { type: { in: types } },
-    include: withOwner,
+    include: { ...withOwner, _count: { select: { members: true } } },
     orderBy: [{ type: "asc" }, { name: "asc" }],
   });
   return ok(
     rows.map((r) => ({
       ...serializeGroup(r),
       canManage: scopeAllows(user, rowOwner(r)),
+      memberCount: (r as unknown as { _count?: { members: number } })._count?.members ?? 0,
     })),
   );
 });

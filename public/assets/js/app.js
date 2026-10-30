@@ -575,7 +575,7 @@ PGS._grp = async (type) => {
             <td>${E(g.head)}</td>
             <td>${E(at(g).org)}</td>
             <td>${E(at(g).sup)}</td>
-            ${ac(g.canManage ? [['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']] : [])}
+            ${ac(g.canManage ? (type === 'CLUB' ? [['gmb:' + g.id, 'الأعضاء (' + (g.memberCount || 0) + ')'], ['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']] : [['ga:' + g.id, 'تعديل'], ['gd:' + g.id, 'حذف']]) : (type === 'CLUB' ? [['gmb:' + g.id, 'الأعضاء']] : []))}
           </tr>`),
       );
   } catch (e) {
@@ -1581,6 +1581,7 @@ async function act(c) {
   if (k === 'gc' || k === 'gf') {
     await grpForm(k === 'gc' ? 'CLUB' : 'FAMILY', j || i); return;
   }
+  if (k === 'gmb') { S.tab = 'memberships'; S.ev = ''; await adm(); setTimeout(() => { const sel = $('#mb-g'); if (sel) { sel.value = i; loadMembershipsList(); } }, 50); return; }
   if (k === 'ga') {
     // ga:CLUB:id أو ga:FAMILY:id أو ga:club: (بدون id)
     const type = i.toUpperCase(); const gid = j;
@@ -2230,6 +2231,7 @@ async function route() {
   if (v === 'home')          home();
   else if (v === 'calendar') calInit();
   else if (v === 'register') reg(id || undefined);
+  else if (v === 'join')     joinClub(id || undefined);
   else                       adm();
 
   const hs = location.hash.slice(1);

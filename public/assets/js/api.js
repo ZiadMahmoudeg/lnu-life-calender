@@ -169,5 +169,6 @@ function toUiGroup(g) {
     sup:  g.supervisor      || '',
     organizer: g.organizer,
     canManage: g.canManage !== undefined ? g.canManage : true,
+    memberCount: g.memberCount !== undefined ? g.memberCount : 0,
   };
 }
