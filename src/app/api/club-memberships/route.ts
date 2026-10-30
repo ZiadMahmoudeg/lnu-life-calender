@@ -29,10 +29,13 @@ export const POST = handle(async (req) => {
     return ok({ message: "تم استلام طلب عضويتك بنجاح" });
   }
 
-  // التأكد من وجود النادي وأنه من نوع CLUB
+  // التأكد من وجود النادي وأنه من نوع CLUB (النادي غير الأسرة)
   const group = await prisma.group.findUnique({ where: { id: data.groupId } });
-  if (!group || group.type !== "CLUB") {
+  if (!group) {
     throw new ApiError(404, "NOT_FOUND", "النادي المطلوب غير موجود");
+  }
+  if (group.type !== "CLUB") {
+    throw new ApiError(400, "NOT_A_CLUB", "هذا الكيان أسرة طلابية وليس نادياً. العضوية مخصصة للأندية الطلابية المعتمدة فقط.");
   }
 
   // التحقق من عدم تسجيل نفس الطالب برقم قومي أو كود جامعي في نفس النادي

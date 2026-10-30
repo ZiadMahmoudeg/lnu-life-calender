@@ -366,6 +366,211 @@ async function submit() {
 }
 
 /* ════════════════════════════════════════
+   CLUB MEMBERSHIP PAGE (join.html)
+   ════════════════════════════════════════ */
+async function joinClub(preselectedId) {
+  const root = $('#join-root');
+  if (!root) return;
+
+  // نتأكد إن بيانات المجموعات والكليات موجودة
+  if (!GR || !GR.length) {
+    try {
+      const grpRes = await api('/groups');
+      GR = (Array.isArray(grpRes) ? grpRes : []).map(toUiGroup);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  if (!META || !META.colleges || !META.colleges.length) {
+    try {
+      const metaRes = await api('/meta');
+      if (metaRes) META = metaRes;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // فلترة الأندية فقط — النادي غير الأسرة!
+  const clubs = GR.filter(g => g.type === 'club');
+
+  // خيارات الكليات المتاحة
+  const collegesOpts = (META.colleges && META.colleges.length)
+    ? META.colleges.map(c => `<option value="${E(c.name)}">${E(c.name)}</option>`).join('')
+    : '<option value="">اختر الكلية</option>';
+
+  // خيارات الأندية المتاحة فقط
+  const clubsOpts = clubs.map(c =>
+    `<option value="${c.id}"${c.id === preselectedId ? ' selected' : ''}>${E(c.name)} — ${E(at(c).org)}</option>`
+  ).join('');
+
+  root.innerHTML = `
+    <div style="margin-bottom:20px">
+      <div class="inline-flex items-center gap-2 h-7 px-3 rounded-full bg-primary/10 text-primary dark:text-secondary-fixed-dim text-xs font-bold mb-3">
+        <span class="material-symbols-outlined text-sm">badge</span>عضويات الأندية الطلابية
+      </div>
+      <h1 style="font-size:28px;font-weight:700;margin-bottom:8px">طلب انضمام لعضوية نادٍ طلابي</h1>
+      <p class="mu" style="font-size:14px;line-height:1.7">
+        الأندية الطلابية هي مساحتك لاكتساب المهارات والقيادة وتنفيذ المبادرات والأنشطة.
+        اختر النادي الذي تود الانضمام إليه وسجّل بياناتك ليتم التواصل معك واعتماد عضويتك.
+      </p>
+    </div>
+
+    ${clubs.length === 0 ? `
+      <div class="cd fm" style="text-align:center;padding:32px 20px">
+        <span class="material-symbols-outlined" style="font-size:48px;color:#9ca3af;margin-bottom:8px">groups</span>
+        <p class="mu" style="font-size:16px">لا توجد أندية طلابية متاحة للتسجيل حالياً.</p>
+        <div style="margin-top:16px"><a class="bt" href="index.html">العودة للرئيسية</a></div>
+      </div>
+    ` : `
+      <form id="jf" novalidate class="cd fm">
+        <label>١. النادي الطلابي
+          <select id="j-g" class="in">
+            <option value="">— اختر النادي —</option>
+            ${clubsOpts}
+          </select>
+        </label>
+
+        <div id="j-g-info"></div>
+
+        <div class="g2">
+          <label>الاسم رباعي (كما هو بالبطاقة)<input id="j-n" class="in" placeholder="اكتب اسمك رباعياً"></label>
+          <label>الكود الجامعي<input id="j-s" class="in" inputmode="numeric" placeholder="الكود الجامعي للأقصر الأهلية"></label>
+          <label>الرقم القومي (14 رقماً)<input id="j-nid" class="in" inputmode="numeric" maxlength="14" placeholder="14 رقماً مصرياً صالحاً"></label>
+          <label>رقم الموبايل<input id="j-p" class="in" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+          <label>رقم الواتساب للتواصل والجروبات<input id="j-w" class="in" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+          <label>الكلية<select id="j-c" class="in"><option value="">— اختر الكلية —</option>${collegesOpts}</select></label>
+        </div>
+
+        <label>القسم / البرنامج الأكاديمي
+          <input id="j-d" class="in" placeholder="مثال: علوم الحاسب، الذكاء الاصطناعي، طب وجراحة، تكنولوجيا المعلومات...">
+        </label>
+
+        <!-- honeypot: يجب أن يظل فارغاً للحماية من السبام -->
+        <input name="website" id="j-web" style="display:none" tabindex="-1" autocomplete="off">
+        <div id="j-err" class="er"></div>
+        <button class="bt" id="j-btn" style="width:100%;justify-content:center;gap:8px">تقديم طلب العضوية</button>
+      </form>
+    `}
+  `;
+
+  function updateClubCard() {
+    const cid = $('#j-g')?.value;
+    const clb = clubs.find(c => c.id === cid);
+    const infoBox = $('#j-g-info');
+    if (clb && infoBox) {
+      infoBox.innerHTML = `
+        <div class="cd rw" style="background:rgba(41,128,132,0.06);border-inline-start:4px solid var(--primary, #006a72)">
+          <div class="fx" style="justify-content:space-between;align-items:center">
+            <b>${E(clb.name)}</b>
+            <span class="bd" style="background:#e0f2fe;color:#0369a1">نادي طلابي معتمد</span>
+          </div>
+          <p class="mu sm">${E(clb.desc)}</p>
+          <div class="mu sm">الجهة التابع لها: ${E(at(clb).org)}${clb.head ? ' • رئيس النادي: ' + E(clb.head) : ''} • المشرف: ${E(at(clb).sup)}</div>
+        </div>`;
+    } else if (infoBox) {
+      const isFamily = GR.find(g => g.id === preselectedId && g.type === 'family');
+      if (isFamily) {
+        infoBox.innerHTML = `
+          <div class="cd rw" style="background:rgba(239,68,68,0.08);border-inline-start:4px solid #ef4444">
+            <b style="color:#dc2626">تنبيه: «${E(isFamily.name)}» هي أسرة طلابية وليست نادياً.</b>
+            <p class="mu sm">الانضمام للعضويات مخصص للأندية الطلابية المعتمدة فقط. يرجى اختيار أحد الأندية الطلابية من القائمة أعلاه.</p>
+          </div>`;
+      } else {
+        infoBox.innerHTML = '';
+      }
+    }
+  }
+
+  const sel = $('#j-g');
+  if (sel) {
+    sel.addEventListener('change', updateClubCard);
+    if (preselectedId) {
+      if (clubs.some(c => c.id === preselectedId)) {
+        sel.value = preselectedId;
+      }
+      updateClubCard();
+    }
+  }
+}
+
+async function submitClubMembership() {
+  const v = id => ($('#' + id) || {}).value?.trim() || '';
+  const er = [];
+
+  const gid = v('j-g');
+  const n   = v('j-n');
+  const s   = v('j-s');
+  const nid = v('j-nid');
+  const ph  = v('j-p');
+  const wa  = v('j-w');
+  const c   = v('j-c');
+  const d   = v('j-d');
+
+  if (!gid) er.push('اختر النادي أولاً');
+  if (n.split(/\s+/).filter(Boolean).length < 4) er.push('الاسم يجب أن يكون رباعياً على الأقل كما هو بالبطاقة');
+  if (!/^\d{6,14}$/.test(s)) er.push('الكود الجامعي غير صحيح (أرقام فقط)');
+  if (!validEgyptianNID(nid)) er.push('الرقم القومي غير صحيح (يجب أن يتكون من 14 رقماً مصرياً صالحاً)');
+  if (!/^01[0125]\d{8}$/.test(ph)) er.push('رقم الموبايل غير صحيح (11 رقماً يبدأ بـ 01)');
+  if (!/^01[0125]\d{8}$/.test(wa)) er.push('رقم الواتساب غير صحيح (11 رقماً يبدأ بـ 01)');
+  if (!c) er.push('اختر الكلية');
+  if (!d) er.push('اكتب القسم أو البرنامج الأكاديمي');
+
+  if (er.length) {
+    const errBox = $('#j-err');
+    if (errBox) errBox.innerHTML = er.map(x => '• ' + E(x)).join('<br>');
+    return;
+  }
+
+  const btn = $('#j-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> جاري إرسال طلب العضوية...';
+  }
+  const errBox = $('#j-err');
+  if (errBox) errBox.innerHTML = '';
+
+  try {
+    const res = await api('/club-memberships', {
+      method: 'POST',
+      body: {
+        groupId: gid,
+        fullName: n,
+        studentId: s,
+        nationalId: nid,
+        phone: ph,
+        whatsapp: wa,
+        college: c,
+        department: d,
+        website: v('j-web'),
+      },
+    });
+
+    $('#join-root').innerHTML = `
+      <div class="cd fm" style="text-align:center;padding:40px 24px">
+        <div style="width:64px;height:64px;border-radius:50%;background:#d1fae5;color:#059669;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px">
+          ✓
+        </div>
+        <h1 style="margin-bottom:8px;font-size:24px;font-weight:700">تم استلام طلب عضويتك بنجاح</h1>
+        <p style="font-size:16px;font-weight:600;color:var(--primary, #006a72);margin-bottom:6px">نادي ${E(res.clubName || '')}</p>
+        <p class="mu" style="font-size:14px;max-width:480px;margin:0 auto 24px;line-height:1.7">
+          ${E(res.message || 'ستقوم إدارة النادي بمراجعة بياناتك والتواصل معك عبر الواتساب لتأكيد العضوية.')}
+        </p>
+        <div class="fx" style="justify-content:center;gap:10px">
+          <a class="bt" href="index.html">الرئيسية</a>
+          <a class="bt b2" href="join.html">الانضمام لنادٍ آخر</a>
+        </div>
+      </div>`;
+  } catch (err) {
+    if (errBox) errBox.innerHTML = '• ' + E(err.message);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = 'تقديم طلب العضوية';
+    }
+  }
+}
+
+/* ════════════════════════════════════════
    HOME PAGE
    ════════════════════════════════════════ */
 function home() {
@@ -378,11 +583,16 @@ function home() {
     </article>`).join('') || '<p class="mu">لا توجد أخبار.</p>';
 
   $('#home-clubs').innerHTML = GR.map(g => `
-    <article class="cd rw">
-      <div><b>${E(g.name)}</b> <span class="bd">${g.type === 'club' ? 'نادي' : 'أسرة'}</span></div>
+    <article class="cd rw" style="border-inline-start:4px solid ${g.type === 'club' ? '#0284c7' : '#d97706'}">
+      <div class="fx" style="justify-content:space-between;align-items:center">
+        <b>${E(g.name)}</b>
+        <span class="bd" style="${g.type === 'club' ? 'background:#e0f2fe;color:#0369a1' : 'background:#fef3c7;color:#92400e'}">
+          ${g.type === 'club' ? 'نادي طلابي' : 'أسرة طلابية'}
+        </span>
+      </div>
       <p class="mu sm">${E(g.desc)}</p>
-      <div class="mu sm">تتبع: ${E(at(g).org)}${g.head ? ' • الرئيس: ' + E(g.head) : ''} • المسؤول: ${E(at(g).sup)}</div>
-      ${g.type === 'club' ? `<div style="margin-top:6px"><a class="bt sb" href="join.html?id=${g.id}">طلب انضمام للنادي</a></div>` : ''}
+      <div class="mu sm">الجهة التابع لها: ${E(at(g).org)}${g.head ? ' • الرئيس: ' + E(g.head) : ''} • المسؤول: ${E(at(g).sup)}</div>
+      ${g.type === 'club' ? `<div style="margin-top:8px"><a class="bt sb" href="join.html?id=${g.id}">طلب انضمام لعضوية النادي</a></div>` : ''}
     </article>`).join('') || '<p class="mu">لا توجد أندية أو أسر.</p>';
 
   const upcoming = ACTS.filter(a => pd(a.date) >= td()).sort(srt).slice(0, 3);
@@ -2384,6 +2594,7 @@ document.addEventListener('change', e => {
 
 document.addEventListener('submit', e => {
   if (e.target.id === 'rf') { e.preventDefault(); submit(); }
+  if (e.target.id === 'jf') { e.preventDefault(); submitClubMembership(); }
 });
 
 document.addEventListener('keydown', e => {

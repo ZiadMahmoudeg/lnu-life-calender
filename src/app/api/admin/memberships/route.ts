@@ -67,6 +67,12 @@ export const POST = handle(async (req) => {
   const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS);
   const data = await parseBody(req, adminCreateSchema);
 
+  // النادي غير الأسرة
+  const group = await prisma.group.findUnique({ where: { id: data.groupId } });
+  if (!group || group.type !== "CLUB") {
+    throw new ApiError(400, "NOT_A_CLUB", "العضوية متاحة للأندية الطلابية فقط وليس الأسر الطلابية");
+  }
+
   const m = await prisma.clubMembership.create({
     data: {
       groupId: data.groupId,
