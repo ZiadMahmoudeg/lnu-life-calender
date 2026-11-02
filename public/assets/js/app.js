@@ -83,8 +83,13 @@ const row = (a, full) => {
     ? `<div class="mu sm" style="color:var(--primary, #006a72);font-weight:600">آخر موعد للتسجيل: ${fl(a.regEndDate)}${a.regEndTime ? ' الساعة ' + t12(a.regEndTime) : ''}</div>`
     : '';
 
-  return `<div class="cd rw" style="border-inline-start:4px solid ${color}">
-    <b>${E(a.title)}</b> ${badge(a)} ${catBadges}
+  const isPast = a.closedReason === 'PAST' || pd(a.date) < td();
+  const statusBadge = isPast
+    ? `<span class="bd" style="background:rgba(107,114,128,0.12);color:#4b5563">نشاط منتهٍ</span>`
+    : '';
+
+  return `<div class="cd rw" style="border-inline-start:4px solid ${color};${isPast ? 'opacity:0.92;' : ''}">
+    <div><b>${E(a.title)}</b> ${badge(a)} ${catBadges} ${statusBadge}</div>
     <div class="mu sm">${t12(a.start)} - ${t12(a.end)} • ${E(a.place)}${full ? ' • ' + fl(a.date) : ''}</div>
     ${full ? `<p class="mu sm">${E(a.desc)}</p>
     <p class="mu sm">تنظيم: ${E(at(a).org)} — ${E(at(a).sup)}</p>` : ''}
@@ -93,7 +98,7 @@ const row = (a, full) => {
       ${can(a)
         ? `<a class="bt sb" href="register.html?id=${a.id}">سجّل</a>
            <span class="mu sm">متبقي ${a.seatsLeft} مقعد</span>`
-        : `<span class="mu sm">${why(a)}</span>`}
+        : `<span class="mu sm" style="font-weight:600;color:${isPast ? '#6b7280' : '#e11d48'}">${why(a) || (isPast ? 'انتهى موعد الحدث' : '')}</span>`}
     </div>
   </div>`;
 };
@@ -2718,7 +2723,7 @@ async function route() {
   if (['home', 'calendar', 'register'].includes(v)) {
     try {
       const [evRes, nwRes, grRes, metaRes] = await Promise.all([
-        api('/events?upcoming=1'),
+        api('/events'),
         api('/news?limit=10'),
         api('/groups'),
         api('/meta'),

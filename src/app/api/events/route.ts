@@ -48,7 +48,7 @@ export const GET = handle(async (req) => {
     where,
     include: eventInclude,
     orderBy: [{ date: "asc" }, { startTime: "asc" }],
-    take: intParam(p.get("limit"), 100, 1, 200),
+    take: intParam(p.get("limit"), 500, 1, 1000),
   });
   return ok(rows.map(serializeEvent));
 });
