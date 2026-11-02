@@ -1929,3 +1929,351 @@ td, th {
   align-items: center !important;
   justify-content: center !important;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   تنسيقات لوحة الإدارة المتطابقة 100% (Exact Admin Panel Styles)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* إعادة ضبط أزرار المتصفح الافتراضية لمنع المظهر الرمادي */
+button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+}
+
+/* تنسيق الحاوية الرئيسية للوحة الإدارة */
+.adm {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+
+/* الشريط الجانبي للوحة الإدارة */
+.sbar {
+  width: 250px;
+  flex: none;
+  position: sticky;
+  top: 78px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+  background: #ffffff;
+  min-height: 70vh;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.dark .sbar {
+  background: #202226;
+  border-color: #33383D;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.am {
+  flex: 1;
+  min-width: 0;
+}
+
+/* بطاقة المستخدم أعلى الشريط الجانبي */
+.uc {
+  display: grid;
+  gap: 4px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid #E5E7EB;
+}
+.dark .uc {
+  border-color: #33383D;
+}
+
+.sg {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+/* عناصر القائمة الجانبية */
+.si {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  width: 100%;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.si:hover {
+  background: #F1F4F7;
+  color: #298084;
+}
+.dark .si:hover {
+  background: #2a3138;
+  color: #7AD4E1;
+}
+.si.on {
+  background: #298084 !important;
+  color: #ffffff !important;
+}
+.si .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* بطاقات الإحصائيات داخل لوحة التحكم */
+.st {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 14px 0 20px;
+}
+.st .cd {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+}
+.dark .st .cd {
+  background: #202226;
+  border-color: #33383D;
+}
+.st b {
+  font-size: 26px;
+  font-weight: 700;
+  color: #298084;
+}
+.dark .st b {
+  color: #7AD4E1;
+}
+
+/* الجداول داخل لوحة الإدارة */
+.ow {
+  overflow-x: auto;
+  border-radius: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+th {
+  background: #F9FAFB;
+  font-weight: 700;
+  color: #374151;
+  border-bottom: 2px solid #E5E7EB;
+}
+.dark th {
+  background: #1a1c1e;
+  color: #E5E7EB;
+  border-bottom-color: #33383D;
+}
+td, th {
+  padding: 12px 10px;
+  text-align: start;
+  border-bottom: 1px solid #E5E7EB;
+  font-size: 13px;
+  vertical-align: middle;
+}
+.dark td,
+.dark th {
+  border-color: #33383D;
+}
+tr:hover td {
+  background: rgba(41, 128, 132, 0.02);
+}
+.dark tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* أزرار الإجراءات في الجداول */
+.ac {
+  white-space: nowrap;
+}
+.ac button {
+  margin-inline-end: 8px;
+  color: #298084;
+  font-weight: 700;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  transition: background 0.15s;
+}
+.ac button:hover {
+  background: rgba(41, 128, 132, 0.1);
+}
+.dark .ac button {
+  color: #7AD4E1;
+}
+.dark .ac button:hover {
+  background: rgba(122, 212, 225, 0.15);
+}
+
+/* حقول الإدخال والاختيار */
+.in {
+  width: 100%;
+  height: 46px;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  padding: 0 14px;
+  color: inherit;
+  background: #ffffff;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.in:focus {
+  border-color: #298084;
+  box-shadow: 0 0 0 3px rgba(41, 128, 132, 0.15);
+}
+.dark .in {
+  background: #1C1C1C;
+  border-color: #33383D;
+  color: #F4F4F8;
+}
+.dark .in:focus {
+  border-color: #7AD4E1;
+  box-shadow: 0 0 0 3px rgba(122, 212, 225, 0.2);
+}
+
+/* الأزرار العامة */
+.bt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: #298084;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border: 0;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.bt:hover {
+  opacity: 0.92;
+}
+.bt.sb {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.bt.b2 {
+  background: transparent;
+  color: inherit;
+  border: 1px solid #E5E7EB;
+}
+.bt.b2:hover {
+  background: #F1F4F7;
+}
+.dark .bt.b2 {
+  border-color: #33383D;
+}
+.dark .bt.b2:hover {
+  background: #2a3138;
+}
+
+/* مفاتيح التبديل (Toggles) */
+.tg {
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  background: #9CA3AF;
+  position: relative;
+  vertical-align: middle;
+  transition: .2s;
+  flex: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.tg i {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: .2s;
+}
+.tg.on {
+  background: #298084;
+}
+.tg.on i {
+  inset-inline-start: 21px;
+}
+
+/* النافذة المنبثقة (Modal) */
+#mdl {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, .5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.mb {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+}
+.dark .mb {
+  background: #202226;
+  border-color: #33383D;
+}
+.mb h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.x {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font-size: 20px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #6B7280;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.x:hover {
+  color: #111827;
+  background: rgba(0, 0, 0, 0.05);
+}
+.dark .x:hover {
+  color: #F3F4F6;
+  background: rgba(255, 255, 255, 0.1);
+}
