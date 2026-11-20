@@ -2,13 +2,13 @@
 const nextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["exceljs"],
-  async rewrites() {
+  async redirects() {
     return [
-      { source: "/index.html", destination: "/" },
-      { source: "/calendar.html", destination: "/calendar" },
-      { source: "/register.html", destination: "/register" },
-      { source: "/join.html", destination: "/join" },
-      { source: "/admin.html", destination: "/admin" },
+      { source: "/index.html", destination: "/", permanent: true },
+      { source: "/calendar.html", destination: "/calendar", permanent: true },
+      { source: "/register.html", destination: "/register", permanent: true },
+      { source: "/join.html", destination: "/join", permanent: true },
+      { source: "/admin.html", destination: "/admin", permanent: true },
     ];
   },
   async headers() {

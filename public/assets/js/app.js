@@ -96,7 +96,7 @@ const row = (a, full) => {
     ${deadlineHtml}
     <div class="fx">
       ${can(a)
-        ? `<a class="bt sb" href="register.html?id=${a.id}">سجّل</a>
+        ? `<a class="bt sb" href="/register?id=${a.id}">سجّل</a>
            <span class="mu sm">متبقي ${a.seatsLeft} مقعد</span>`
         : `<span class="mu sm" style="font-weight:600;color:${isPast ? '#6b7280' : '#e11d48'}">${why(a) || (isPast ? 'انتهى موعد الحدث' : '')}</span>`}
     </div>
@@ -361,8 +361,8 @@ async function submit() {
         <p>رقم الطلب: <b dir="ltr">${E(result.code)}</b></p>
         <p class="mu">${E(result.eventTitle)} — ${MD[result.mode?.toLowerCase()] || result.mode}<br>ستراجع إدارة الأنشطة طلبك وتتواصل معك.</p>
         <div class="fx" style="justify-content:center">
-          <a class="bt" href="index.html">الرئيسية</a>
-          <a class="bt b2" href="register.html">تسجيل في نشاط آخر</a>
+          <a class="bt" href="/">الرئيسية</a>
+          <a class="bt b2" href="/register">تسجيل في نشاط آخر</a>
         </div>
       </div>`;
   } catch (err) {
@@ -455,7 +455,7 @@ function renderJoinForm(preselectedId) {
       <div class="cd fm" style="text-align:center;padding:32px 20px">
         <span class="material-symbols-outlined" style="font-size:48px;color:#9ca3af;margin-bottom:8px">${isClub ? 'groups' : 'diversity_3'}</span>
         <p class="mu" style="font-size:16px">لا توجد ${isClub ? 'أندية طلابية' : 'أسر طلابية'} متاحة للتسجيل حالياً.</p>
-        <div style="margin-top:16px"><a class="bt" href="index.html">العودة للرئيسية</a></div>
+        <div style="margin-top:16px"><a class="bt" href="/">العودة للرئيسية</a></div>
       </div>
     ` : `
       <form id="jf" novalidate class="cd fm">
@@ -597,8 +597,8 @@ async function submitClubMembership() {
           ${E(res.message || 'ستقوم إدارة النادي بمراجعة بياناتك والتواصل معك عبر الواتساب لتأكيد العضوية.')}
         </p>
         <div class="fx" style="justify-content:center;gap:10px">
-          <a class="bt" href="index.html">الرئيسية</a>
-          <a class="bt b2" href="join.html">الانضمام لنادٍ آخر</a>
+          <a class="bt" href="/">الرئيسية</a>
+          <a class="bt b2" href="/join">الانضمام لنادٍ آخر</a>
         </div>
       </div>`;
   } catch (err) {
@@ -632,7 +632,7 @@ function home() {
       </div>
       <p class="mu sm">${E(g.desc)}</p>
       <div class="mu sm">الجهة التابع لها: ${E(at(g).org)}${g.head ? ' • الرئيس: ' + E(g.head) : ''} • المسؤول: ${E(at(g).sup)}</div>
-      ${g.type === 'club' ? `<div style="margin-top:8px"><a class="bt sb" href="join.html?id=${g.id}">طلب انضمام لعضوية النادي</a></div>` : ''}
+      ${g.type === 'club' ? `<div style="margin-top:8px"><a class="bt sb" href="/join?id=${g.id}">طلب انضمام لعضوية النادي</a></div>` : ''}
     </article>`).join('') || '<p class="mu">لا توجد أندية أو أسر.</p>';
 
   const upcoming = ACTS.filter(a => pd(a.date) >= td()).sort(srt).slice(0, 3);
@@ -2873,11 +2873,11 @@ document.addEventListener('click', async e => {
     e.preventDefault();
     const t = document.getElementById(d.scroll);
     if (t) t.scrollIntoView({ behavior: 'smooth' });
-    else   location.href = 'index.html#' + d.scroll;
+    else   location.href = '/#' + d.scroll;
     return;
   }
   if (d.go === 'msg') { e.preventDefault(); sendContact(el); return; }
-  if (d.go)           { e.preventDefault(); location.href = (d.go === 'home' ? 'index' : d.go) + '.html'; }
+  if (d.go)           { e.preventDefault(); location.href = (d.go === 'home' ? '/' : '/' + d.go); }
 });
 
 document.addEventListener('input', e => {
