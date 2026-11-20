@@ -2915,6 +2915,12 @@ document.addEventListener('keydown', e => {
   }
 });
 
+if (typeof window !== 'undefined') {
+  window.adm = adm;
+  window.route = route;
+  window.closeModal = close;
+}
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', route);
 } else {

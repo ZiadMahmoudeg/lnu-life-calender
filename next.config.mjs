@@ -1,10 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-    serverExternalPackages: ["exceljs"],
-  // الفرونت (HTML/CSS/JS) هتحطه في فولدر public وهيتخدم من نفس الدومين
+  serverExternalPackages: ["exceljs"],
   async rewrites() {
-    return [{ source: "/", destination: "/index.html" }];
+    return [
+      { source: "/index.html", destination: "/" },
+      { source: "/calendar.html", destination: "/calendar" },
+      { source: "/register.html", destination: "/register" },
+      { source: "/join.html", destination: "/join" },
+      { source: "/admin.html", destination: "/admin" },
+    ];
   },
   async headers() {
     return [
@@ -20,4 +25,5 @@ const nextConfig = {
     ];
   },
 };
+
 export default nextConfig;
