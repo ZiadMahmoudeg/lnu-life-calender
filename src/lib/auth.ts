@@ -32,14 +32,16 @@ export function canPage(u: AuthUser, page: Page) {
 }
 
 export function assertSameOrigin(req: Request) {
-  const origin = req.headers.get("origin");
-  if (!origin) return;
+  const sourceUrl = req.headers.get("origin") || req.headers.get("referer");
+  if (!sourceUrl) return;
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   let originHost = "";
   try {
-    originHost = new URL(origin).host;
+    originHost = new URL(sourceUrl).host;
   } catch {}
-  if (originHost !== host) throw new ApiError(403, "BAD_ORIGIN", "طلب من مصدر غير مسموح");
+  if (originHost && host && originHost !== host) {
+    throw new ApiError(403, "BAD_ORIGIN", "طلب من مصدر غير مسموح");
+  }
 }
 
 export async function getUser(req: Request): Promise<AuthUser | null> {

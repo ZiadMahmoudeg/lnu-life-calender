@@ -4,6 +4,7 @@ import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, qs } from "@/lib/http";
+import { assertCanOwn, ownerWhere, rowOwner, scopeAllows } from "@/lib/perms";
 import { isValidEgyptianNationalId, studentIdSchema } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +16,19 @@ export const GET = handle(async (req) => {
   const status = params.status as RegStatus | undefined;
   const type = params.type as GroupType | undefined;
 
+  const groupFilter = ownerWhere(user);
   const where: Record<string, unknown> = {};
   if (groupId) {
+    const grp = await prisma.group.findUnique({ where: { id: groupId } });
+    if (!grp) throw new ApiError(404, "NOT_FOUND", "الكيان غير موجود");
+    if (!scopeAllows(user, rowOwner(grp))) {
+      throw new ApiError(403, "OUT_OF_SCOPE", "هذا الكيان خارج نطاق صلاحياتك");
+    }
     where.groupId = groupId;
   } else if (type && Object.values(GroupType).includes(type)) {
-    where.group = { type };
+    where.group = { type, ...groupFilter };
+  } else {
+    where.group = groupFilter;
   }
   if (status && Object.values(RegStatus).includes(status)) where.status = status;
 
@@ -77,6 +86,7 @@ export const POST = handle(async (req) => {
   if (!group) {
     throw new ApiError(400, "NOT_FOUND", "النادي أو الأسرة غير موجودة");
   }
+  assertCanOwn(user, rowOwner(group));
 
   const m = await prisma.clubMembership.create({
     data: {

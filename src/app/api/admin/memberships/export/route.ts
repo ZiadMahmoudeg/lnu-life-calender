@@ -5,7 +5,8 @@ import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { MEMBERSHIP_HEADERS, membershipRows, safeCell, toCsv } from "@/lib/export";
-import { handle, qs } from "@/lib/http";
+import { ApiError, handle, qs } from "@/lib/http";
+import { ownerWhere, rowOwner, scopeAllows } from "@/lib/perms";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,19 @@ export const GET = handle(async (req) => {
   const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS, Page.FAMILIES);
   const f = query.parse(Object.fromEntries(qs(req)));
 
+  const groupFilter = ownerWhere(user);
   const where: Record<string, unknown> = {};
   if (f.groupId) {
+    const grp = await prisma.group.findUnique({ where: { id: f.groupId } });
+    if (!grp) throw new ApiError(404, "NOT_FOUND", "الكيان غير موجود");
+    if (!scopeAllows(user, rowOwner(grp))) {
+      throw new ApiError(403, "OUT_OF_SCOPE", "هذا الكيان خارج نطاق صلاحياتك");
+    }
     where.groupId = f.groupId;
   } else if (f.type) {
-    where.group = { type: f.type };
+    where.group = { type: f.type, ...groupFilter };
+  } else {
+    where.group = groupFilter;
   }
   if (f.status) {
     where.status = f.status;

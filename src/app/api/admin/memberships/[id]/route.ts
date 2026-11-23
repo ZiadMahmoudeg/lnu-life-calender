@@ -4,6 +4,7 @@ import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody } from "@/lib/http";
+import { assertCanOwn, rowOwner } from "@/lib/perms";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,11 @@ export const PATCH = handle(async (req, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   const data = await parseBody(req, patchSchema);
 
-  const existing = await prisma.clubMembership.findUnique({ where: { id } });
+  const existing = await prisma.clubMembership.findUnique({ where: { id }, include: { group: true } });
   if (!existing) {
     throw new ApiError(404, "NOT_FOUND", "العضوية غير موجودة");
   }
+  assertCanOwn(user, rowOwner(existing.group));
 
   // إذا تم تحويل الدور لمشرف، يتم تفريغ نطاق المسؤول
   const updateData: Record<string, unknown> = { ...data };
@@ -52,10 +54,11 @@ export const DELETE = handle(async (req, ctx: { params: Promise<{ id: string }> 
   const user = await requirePage(req, Page.MEMBERSHIPS, Page.CLUBS, Page.FAMILIES);
   const { id } = await ctx.params;
 
-  const existing = await prisma.clubMembership.findUnique({ where: { id } });
+  const existing = await prisma.clubMembership.findUnique({ where: { id }, include: { group: true } });
   if (!existing) {
     throw new ApiError(404, "NOT_FOUND", "العضوية غير موجودة");
   }
+  assertCanOwn(user, rowOwner(existing.group));
 
   await prisma.clubMembership.delete({ where: { id } });
   await audit(prisma, user.id, "DELETE", "ClubMembership", id, { fullName: existing.fullName });

@@ -1265,7 +1265,7 @@ async function printMembershipsReport(type, gid, st) {
       <html dir="rtl" lang="ar">
       <head>
         <meta charset="utf-8">
-        <title>تقرير عضويات ${entityName} - جامعة الأقصر الأهلية</title>
+        <title>تقرير عضويات ${E(entityName)} - جامعة الأقصر الأهلية</title>
         <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
         <style>
           body { font-family: 'Readex Pro', sans-serif; margin: 24px; color: #111; direction: rtl; }
@@ -1299,7 +1299,7 @@ async function printMembershipsReport(type, gid, st) {
           </div>
         </div>
 
-        <div class="title">تقرير عضويات: ${entityName} ${st ? '(' + (ST_LABEL[st] || st) + ')' : ''}</div>
+        <div class="title">تقرير عضويات: ${E(entityName)} ${st ? '(' + E(ST_LABEL[st] || st) + ')' : ''}</div>
 
         <table>
           <thead>
@@ -1318,13 +1318,13 @@ async function printMembershipsReport(type, gid, st) {
             ${rows.map((r, i) => `
               <tr>
                 <td>${i + 1}</td>
-                <td><b>${r.fullName}</b></td>
-                <td>${r.studentId}</td>
-                <td>${r.nationalId || '-'}</td>
-                <td>${r.college} - ${r.department || '-'}</td>
-                <td dir="ltr">${r.phone}</td>
-                <td>${r.groupName}</td>
-                <td>${ST_LABEL[r.status] || r.status}</td>
+                <td><b>${E(r.fullName)}</b></td>
+                <td>${E(r.studentId)}</td>
+                <td>${E(r.nationalId || '-')}</td>
+                <td>${E(r.college)} - ${E(r.department || '-')}</td>
+                <td dir="ltr">${E(r.phone)}</td>
+                <td>${E(r.groupName)}</td>
+                <td>${E(ST_LABEL[r.status] || r.status)}</td>
               </tr>
             `).join('')}
           </tbody>
