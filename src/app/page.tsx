@@ -1,35 +1,21 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { todayCairo, toDate } from "@/lib/dates";
-import { eventInclude, serializeEvent, withOwner, serializeNews, serializeGroup } from "@/lib/serialize";
+import { todayCairo } from "@/lib/dates";
+import { getCachedEvents, getCachedGroups, getCachedNews } from "@/lib/cached-data";
 import { formatDateArabic, formatTime12, CATEGORY_MAP, MODE_MAP } from "@/lib/ui-helpers";
 import ContactForm from "@/components/ContactForm";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const [eventsData, newsData, groupsData] = await Promise.all([
-    prisma.event.findMany({
-      where: { date: { gte: toDate(todayCairo()) } },
-      include: eventInclude,
-      orderBy: [{ date: "asc" }, { startTime: "asc" }],
-      take: 3,
-    }),
-    prisma.news.findMany({
-      include: withOwner,
-      orderBy: { createdAt: "desc" },
-      take: 6,
-    }),
-    prisma.group.findMany({
-      include: withOwner,
-      orderBy: { name: "asc" },
-      take: 6,
-    }),
+  const [allEvents, latestNews, allGroups] = await Promise.all([
+    getCachedEvents(),
+    getCachedNews(6),
+    getCachedGroups(),
   ]);
 
-  const upcomingEvents = eventsData.map(serializeEvent);
-  const latestNews = newsData.map(serializeNews);
-  const groups = groupsData.map(serializeGroup);
+  const today = todayCairo();
+  const upcomingEvents = allEvents.filter((e) => e.date >= today).slice(0, 3);
+  const groups = allGroups.slice(0, 6);
 
   return (
     <div className="view" data-view="home" id="view-home">

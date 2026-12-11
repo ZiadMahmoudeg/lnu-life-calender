@@ -1,61 +1,35 @@
-"use client";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { getUserFromToken } from "@/lib/auth";
+import { getCachedMeta } from "@/lib/cached-data";
+import { buildMe } from "@/lib/me";
+import { COOKIE_NAME } from "@/lib/session";
+import AdminDashboard from "@/components/admin/AdminDashboard";
+import type { AdminUser } from "@/components/admin/types";
 
-import { useEffect, useState } from "react";
-import Script from "next/script";
+export const dynamic = "force-dynamic";
 
-export default function AdminPage() {
-  const [apiReady, setApiReady] = useState(
-    () => typeof window !== "undefined" && typeof (window as any).api === "function"
-  );
+export const metadata: Metadata = {
+  title: "مُلتقى | لوحة الإدارة",
+};
 
-  useEffect(() => {
-    document.title = "مُلتقى | لوحة الإدارة";
-    document.body.dataset.page = "admin";
+export default async function AdminPage() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
 
-    if (typeof (window as any).adm === "function") {
-      (window as any).adm();
-    }
+  const [authUser, meta] = await Promise.all([
+    getUserFromToken(token),
+    getCachedMeta(),
+  ]);
 
-    return () => {
-      document.body.dataset.page = "";
-      if (typeof (window as any).closeModal === "function") {
-        (window as any).closeModal();
-      }
-    };
-  }, []);
+  const initialUser: AdminUser | null = authUser
+    ? ((await buildMe(authUser)) as AdminUser)
+    : null;
 
   return (
-    <>
-      <div className="view" data-view="admin" id="view-admin">
-        <div className="pg">
-          <div id="adm-root">
-            <div className="page-loader">
-              <span className="spinner lg"></span>
-              <span className="mu sm">جاري التحميل...</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <Script
-        src="/assets/js/api.js"
-        strategy="afterInteractive"
-        onLoad={() => {
-          setApiReady(true);
-        }}
-      />
-
-      {apiReady && (
-        <Script
-          src="/assets/js/app.js"
-          strategy="afterInteractive"
-          onLoad={() => {
-            if (typeof (window as any).adm === "function") {
-              (window as any).adm();
-            }
-          }}
-        />
-      )}
-    </>
+    <AdminDashboard
+      initialUser={initialUser}
+      initialColleges={meta.colleges}
+    />
   );
 }

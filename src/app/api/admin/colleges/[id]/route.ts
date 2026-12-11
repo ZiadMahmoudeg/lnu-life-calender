@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, type IdCtx } from "@/lib/http";
 import { collegeInclude, serializeCollege } from "@/lib/serialize";
@@ -53,6 +54,7 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
     });
   });
   await audit(prisma, user.id, "UPDATE", "College", id);
+  revalidatePublicData("meta", "events", "news", "groups");
   return ok(serializeCollege(c));
 });
 
@@ -73,5 +75,6 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   if (used) throw new ApiError(409, "IN_USE", "الكلية أو برامجها مستخدمة في أحداث أو أخبار أو أندية أو صلاحيات مستخدمين");
   await prisma.college.delete({ where: { id } });
   await audit(prisma, user.id, "DELETE", "College", id, { name: ex.name });
+  revalidatePublicData("meta");
   return ok({ deleted: true });
 });

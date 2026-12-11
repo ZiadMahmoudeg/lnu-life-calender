@@ -1,5 +1,6 @@
 import { canPage, requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, type IdCtx } from "@/lib/http";
 import { assertCanOwn, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
@@ -34,6 +35,7 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
     include: withOwner,
   });
   await audit(prisma, user.id, "UPDATE", "Group", g.id);
+  revalidatePublicData("groups");
   return ok(serializeGroup(updated));
 });
 
@@ -41,5 +43,6 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   const { user, g } = await load(req, (await ctx.params).id);
   await prisma.group.delete({ where: { id: g.id } });
   await audit(prisma, user.id, "DELETE", "Group", g.id, { name: g.name });
+  revalidatePublicData("groups");
   return ok({ deleted: true });
 });

@@ -44,8 +44,7 @@ export function assertSameOrigin(req: Request) {
   }
 }
 
-export async function getUser(req: Request): Promise<AuthUser | null> {
-  const token = readCookie(req, COOKIE_NAME);
+export async function getUserFromToken(token: string | undefined | null): Promise<AuthUser | null> {
   if (!token) return null;
   const session = await verifySession(token);
   if (!session) return null;
@@ -66,6 +65,11 @@ export async function getUser(req: Request): Promise<AuthUser | null> {
     pages: u.pages,
     scopes: u.scopes,
   };
+}
+
+export async function getUser(req: Request): Promise<AuthUser | null> {
+  const token = readCookie(req, COOKIE_NAME);
+  return getUserFromToken(token);
 }
 
 export async function requireUser(req: Request): Promise<AuthUser> {

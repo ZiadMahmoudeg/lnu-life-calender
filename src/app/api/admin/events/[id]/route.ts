@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { canPage, requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { toDate, toISODate } from "@/lib/dates";
 import { ApiError, handle, ok, parseBody, qs, type IdCtx } from "@/lib/http";
@@ -116,6 +117,7 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
     include: eventInclude,
   });
   await audit(prisma, user.id, onlyToggle ? (e.registrationOpen ? "OPEN_REGISTRATION" : "CLOSE_REGISTRATION") : "UPDATE", "Event", e.id);
+  revalidatePublicData("events");
   const counts = await registrationCounts([e.id]);
   return ok({ ...serializeEvent(e), registrations: counts[e.id] ?? emptyCounts() });
 });
@@ -132,5 +134,6 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   }
   await prisma.event.delete({ where: { id: ex.id } });
   await audit(prisma, user.id, "DELETE", "Event", ex.id, { title: ex.title, registrations: n });
+  revalidatePublicData("events");
   return ok({ deleted: true, registrationsDeleted: n });
 });

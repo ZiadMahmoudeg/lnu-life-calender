@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { handle, intParam, ok, parseBody, qs } from "@/lib/http";
 import { assertCanOwn, ownerWhere, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
@@ -34,5 +35,6 @@ export const POST = handle(async (req) => {
     include: withOwner,
   });
   await audit(prisma, user.id, "CREATE", "News", n.id, { title: n.title });
+  revalidatePublicData("news");
   return ok(serializeNews(n), 201);
 });

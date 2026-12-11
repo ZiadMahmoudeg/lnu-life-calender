@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, type IdCtx } from "@/lib/http";
 import { assertCanOwn, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
@@ -30,6 +31,7 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
     include: withOwner,
   });
   await audit(prisma, user.id, "UPDATE", "News", n.id);
+  revalidatePublicData("news");
   return ok(serializeNews(updated));
 });
 
@@ -37,5 +39,6 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   const { user, n } = await load(req, (await ctx.params).id);
   await prisma.news.delete({ where: { id: n.id } });
   await audit(prisma, user.id, "DELETE", "News", n.id, { title: n.title });
+  revalidatePublicData("news");
   return ok({ deleted: true });
 });

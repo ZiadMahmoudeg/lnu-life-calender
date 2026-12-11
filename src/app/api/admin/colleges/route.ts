@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody } from "@/lib/http";
 import { collegeInclude, serializeCollege } from "@/lib/serialize";
@@ -27,5 +28,6 @@ export const POST = handle(async (req) => {
     include: collegeInclude,
   });
   await audit(prisma, user.id, "CREATE", "College", c.id, { name: c.name });
+  revalidatePublicData("meta");
   return ok(serializeCollege(c), 201);
 });

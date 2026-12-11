@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody } from "@/lib/http";
 import { officeInput } from "@/lib/validators";
@@ -21,5 +22,6 @@ export const POST = handle(async (req) => {
   if (await prisma.office.findUnique({ where: { name } })) throw new ApiError(409, "NAME_TAKEN", "اسم المكتب موجود بالفعل");
   const o = await prisma.office.create({ data: { name } });
   await audit(prisma, user.id, "CREATE", "Office", o.id, { name });
+  revalidatePublicData("meta");
   return ok({ id: o.id, name: o.name }, 201);
 });

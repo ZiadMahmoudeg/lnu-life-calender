@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, type IdCtx } from "@/lib/http";
 import { officeInput } from "@/lib/validators";
@@ -12,6 +13,7 @@ export const PATCH = handle(async (req, ctx: IdCtx) => {
   if (await prisma.office.findFirst({ where: { name, id: { not: id } } })) throw new ApiError(409, "NAME_TAKEN", "اسم المكتب موجود بالفعل");
   const o = await prisma.office.update({ where: { id }, data: { name } });
   await audit(prisma, user.id, "UPDATE", "Office", id, { name });
+  revalidatePublicData("meta", "events", "news", "groups");
   return ok({ id: o.id, name: o.name });
 });
 
@@ -29,5 +31,6 @@ export const DELETE = handle(async (req, ctx: IdCtx) => {
   }
   await prisma.office.delete({ where: { id } });
   await audit(prisma, user.id, "DELETE", "Office", id, { name: o.name });
+  revalidatePublicData("meta");
   return ok({ deleted: true });
 });

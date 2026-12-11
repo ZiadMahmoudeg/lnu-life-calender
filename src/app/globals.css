@@ -29,7 +29,7 @@
   --dark-text-primary: #F4F4F8;
   --dark-text-secondary: #A9A9B0;
 
-  --font-family: 'Readex Pro', sans-serif;
+  --font-family: var(--font-readex), 'Readex Pro', sans-serif;
 }
 
 /* ── 2. التهيئة وإعادة الضبط الشاملة (CSS Reset) ── */
@@ -713,6 +713,7 @@ label.op {
   display: grid;
   gap: 8px;
   margin-top: 8px;
+  min-width: 0;
 }
 
 .rw {
@@ -737,38 +738,44 @@ label.op {
 .g2 {
   display: grid;
   gap: 14px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .g3 {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .g4 {
   display: grid;
   gap: 10px;
-  grid-template-columns: 1fr 220px 220px;
+  grid-template-columns: minmax(0, 1fr) 220px 220px;
 }
 .g7 {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
 }
 .gw {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
 }
 
 .hd {
   text-align: center;
   font-size: 12px;
   font-weight: 700;
+  min-width: 0;
 }
 
 /* ── 11. خلايا التقويم (Calendar Cells) ── */
 .cell {
   min-height: 112px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -789,6 +796,9 @@ label.op {
 }
 
 .chip {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   font-style: normal;
   font-size: 11px;
   font-weight: 600;

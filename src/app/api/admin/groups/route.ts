@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { GroupType, Page } from "@/generated/prisma/enums";
-import { canPage, requireUser, type AuthUser } from "@/lib/auth";
+import { requireUser, canPage, type AuthUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, qs } from "@/lib/http";
 import { assertCanOwn, ownerWhere, resolveOwner, rowOwner, scopeAllows } from "@/lib/perms";
@@ -48,5 +49,6 @@ export const POST = handle(async (req) => {
     include: withOwner,
   });
   await audit(prisma, user.id, "CREATE", "Group", g.id, { name: g.name, type: g.type });
+  revalidatePublicData("groups");
   return ok(serializeGroup(g), 201);
 });

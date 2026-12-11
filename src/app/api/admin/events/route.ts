@@ -1,6 +1,7 @@
 import { Page } from "@/generated/prisma/enums";
 import { requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { prisma } from "@/lib/db";
 import { toDate } from "@/lib/dates";
 import { ApiError, handle, intParam, ok, parseBody, qs } from "@/lib/http";
@@ -76,5 +77,6 @@ export const POST = handle(async (req) => {
     include: eventInclude,
   });
   await audit(prisma, user.id, "CREATE", "Event", e.id, { title: e.title });
+  revalidatePublicData("events");
   return ok({ ...serializeEvent(e), registrations: emptyCounts() }, 201);
 });

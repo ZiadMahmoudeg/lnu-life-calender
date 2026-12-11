@@ -1,4 +1,5 @@
 import { handle, ok, parseBody } from "@/lib/http";
+import { revalidatePublicData } from "@/lib/cached-data";
 import { rateLimit } from "@/lib/rate-limit";
 import { createRegistration } from "@/lib/registration";
 import { registrationSchema } from "@/lib/validators";
@@ -11,6 +12,7 @@ export const POST = handle(async (req) => {
   if (input.website) return ok({ code: "REQ-0000000" }, 201);
 
   const reg = await createRegistration(input);
+  revalidatePublicData("events");
   return ok(
     {
       code: reg.code,
