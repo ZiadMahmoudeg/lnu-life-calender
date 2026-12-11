@@ -272,8 +272,15 @@ export default function AdminDashboard({
         method: "POST",
         body: { username: loginUsername.trim(), password: loginPassword.trim() },
       });
-      const loggedUser = "user" in res ? res.user : res;
-      setUser(loggedUser);
+      const loggedUser =
+        res && typeof res === "object" && "user" in res
+          ? (res as { user: AdminUser }).user
+          : (res as AdminUser);
+      if (loggedUser && typeof loggedUser === "object" && "id" in loggedUser) {
+        setUser(loggedUser);
+      } else {
+        throw new Error("استجابة تسجيل الدخول غير صالحة");
+      }
     } catch (err: any) {
       setLoginError(err.message || "بيانات الدخول غير صحيحة");
     } finally {

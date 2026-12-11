@@ -32,7 +32,7 @@ export async function adminApi<T = unknown>(
   });
 
   const json = await res.json().catch(() => null);
-  if (!res.ok || json?.ok === false) {
+  if (!res.ok || json?.error) {
     const msg =
       json?.error?.message ||
       json?.message ||
@@ -44,7 +44,7 @@ export async function adminApi<T = unknown>(
     throw new ApiClientError(msg, res.status);
   }
 
-  return (json && json.ok === true && "data" in json ? json.data : json) as T;
+  return (json && typeof json === "object" && "data" in json ? json.data : json) as T;
 }
 
 const esc = (s: unknown) =>
