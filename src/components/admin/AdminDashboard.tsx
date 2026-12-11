@@ -55,16 +55,14 @@ type ModalState =
   | { type: "confirm_delete"; label: string; endpoint: string };
 
 export default function AdminDashboard({
-  initialUser,
-  initialColleges,
-  ssrFallback = false,
+  initialUser = null,
+  initialColleges = [],
 }: {
-  initialUser: AdminUser | null;
-  initialColleges: { id: string; name: string }[];
-  ssrFallback?: boolean;
+  initialUser?: AdminUser | null;
+  initialColleges?: { id: string; name: string }[];
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
-  const [checkingSession, setCheckingSession] = useState<boolean>(!initialUser && ssrFallback);
+  const [checkingSession, setCheckingSession] = useState<boolean>(!initialUser);
   const [collegesMeta, setCollegesMeta] = useState<{ id: string; name: string }[]>(initialColleges);
 
   // Login form state
@@ -110,10 +108,11 @@ export default function AdminDashboard({
     if (!user) return [];
     if (user.role === "LEADER") return PG;
 
+    const userPages = Array.isArray(user.pages) ? user.pages : [];
     const rawPages =
-      user.role === "LEADER2" && (!user.pages || user.pages.length === 0)
+      user.role === "LEADER2" && userPages.length === 0
         ? Object.keys(PAGE_MAP).filter((p) => p !== "USERS")
-        : (user.pages || []).filter((p) => p !== "USERS");
+        : userPages.filter((p) => p !== "USERS");
 
     const keys = new Set<AdminTabKey>(["profile"]);
     for (const p of rawPages) {
@@ -163,25 +162,25 @@ export default function AdminDashboard({
         const res = await adminApi<{ event: AdminEvent; registrations: AdminRegistration[] }>(
           `/admin/events/${selectedEventId}/registrations`,
         );
-        setEvDetail(res.event);
-        setEvRegs(res.registrations || []);
+        setEvDetail(res?.event || null);
+        setEvRegs(Array.isArray(res?.registrations) ? res.registrations : []);
       } else if (activeTab === "dash") {
         const [st, evs] = await Promise.all([
           adminApi<AdminStats>("/admin/stats"),
           adminApi<AdminEvent[]>("/admin/events?limit=20"),
         ]);
-        setStats(st);
-        setEvents(evs);
+        setStats(st || null);
+        setEvents(Array.isArray(evs) ? evs : []);
       } else if (activeTab === "events" || activeTab === "reqs") {
         const rows = await adminApi<AdminEvent[]>("/admin/events");
-        setEvents(rows);
+        setEvents(Array.isArray(rows) ? rows : []);
       } else if (activeTab === "news") {
         const rows = await adminApi<AdminNews[]>("/admin/news");
-        setNews(rows);
+        setNews(Array.isArray(rows) ? rows : []);
       } else if (activeTab === "clubs" || activeTab === "families") {
         const type = activeTab === "clubs" ? "CLUB" : "FAMILY";
         const rows = await adminApi<AdminGroup[]>(`/admin/groups?type=${type}`);
-        setGroups(rows);
+        setGroups(Array.isArray(rows) ? rows : []);
       } else if (activeTab === "club_members" || activeTab === "family_members") {
         const type = activeTab === "club_members" ? "CLUB" : "FAMILY";
         const q = new URLSearchParams();
@@ -193,17 +192,17 @@ export default function AdminDashboard({
           adminApi<AdminGroup[]>(`/admin/groups?type=${type}`),
           adminApi<AdminMember[]>(`/admin/memberships?${q.toString()}`),
         ]);
-        setGroups(grpRows);
-        setMembers(mbRows);
+        setGroups(Array.isArray(grpRows) ? grpRows : []);
+        setMembers(Array.isArray(mbRows) ? mbRows : []);
       } else if (activeTab === "offices") {
         const rows = await adminApi<AdminOffice[]>("/admin/offices");
-        setOffices(rows);
+        setOffices(Array.isArray(rows) ? rows : []);
       } else if (activeTab === "colleges") {
         const rows = await adminApi<AdminCollege[]>("/admin/colleges");
-        setColleges(rows);
+        setColleges(Array.isArray(rows) ? rows : []);
       } else if (activeTab === "users") {
         const rows = await adminApi<AdminUser[]>("/admin/users");
-        setUsers(rows);
+        setUsers(Array.isArray(rows) ? rows : []);
       }
     } catch (e: any) {
       if (e.status === 401) {
@@ -223,7 +222,8 @@ export default function AdminDashboard({
   }, [user, loadTabData]);
 
   useEffect(() => {
-    if (!initialUser && ssrFallback) {
+    if (!initialUser) {
+      let active = true;
       Promise.all([
         adminApi<{ user: AdminUser } | AdminUser>("/me").catch(() => null),
         collegesMeta.length === 0
@@ -231,17 +231,23 @@ export default function AdminDashboard({
           : Promise.resolve(null),
       ])
         .then(([meRes, metaRes]) => {
-          if (meRes) {
+          if (!active) return;
+          if (meRes && typeof meRes === "object") {
             const u = "user" in meRes ? meRes.user : meRes;
-            if (u) setUser(u);
+            if (u && typeof u === "object" && "id" in u) setUser(u);
           }
-          if (metaRes?.colleges) {
+          if (metaRes && Array.isArray(metaRes.colleges)) {
             setCollegesMeta(metaRes.colleges);
           }
         })
-        .finally(() => setCheckingSession(false));
+        .finally(() => {
+          if (active) setCheckingSession(false);
+        });
+      return () => {
+        active = false;
+      };
     }
-  }, [initialUser, ssrFallback, collegesMeta.length]);
+  }, [initialUser, collegesMeta.length]);
 
   // Background owners prefetch
   useEffect(() => {
@@ -833,7 +839,7 @@ export default function AdminDashboard({
                           </tr>
                         ) : (
                           [...events]
-                            .sort((a, b) => a.date.localeCompare(b.date))
+                            .sort((a, b) => (a.date || "").localeCompare(b.date || ""))
                             .map((a) => (
                               <tr key={a.id}>
                                 <td>{a.title}</td>
@@ -931,11 +937,11 @@ export default function AdminDashboard({
                           </tr>
                         ) : (
                           [...news]
-                            .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+                            .sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""))
                             .map((n) => (
                               <tr key={n.id}>
                                 <td>{n.title}</td>
-                                <td>{formatDateArabic(n.publishedAt.slice(0, 10))}</td>
+                                <td>{formatDateArabic((n.publishedAt || "").slice(0, 10))}</td>
                                 <td>
                                   {n.organizer?.name} — {n.supervisor}
                                 </td>
