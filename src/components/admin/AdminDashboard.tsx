@@ -57,11 +57,15 @@ type ModalState =
 export default function AdminDashboard({
   initialUser,
   initialColleges,
+  ssrFallback = false,
 }: {
   initialUser: AdminUser | null;
   initialColleges: { id: string; name: string }[];
+  ssrFallback?: boolean;
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
+  const [checkingSession, setCheckingSession] = useState<boolean>(!initialUser && ssrFallback);
+  const [collegesMeta, setCollegesMeta] = useState<{ id: string; name: string }[]>(initialColleges);
 
   // Login form state
   const [loginUsername, setLoginUsername] = useState("");
@@ -101,23 +105,35 @@ export default function AdminDashboard({
   // Active modal
   const [modal, setModal] = useState<ModalState>(null);
 
-  // Compute allowed pages for current user
+  // Compute allowed pages for current user matching backend auth.canPage()
   const allowedPages = useMemo(() => {
     if (!user) return [];
-    let myKeys = (user.pages || []).map((p) => PAGE_MAP[p] || (p.toLowerCase() as AdminTabKey));
-    if (user.role === "LEADER" || user.role === "LEADER2") {
-      myKeys = PG.map((p) => p[0]);
-    } else {
-      if (!myKeys.includes("profile")) myKeys.push("profile");
-      if (myKeys.includes("clubs") || myKeys.includes("club_members")) {
-        if (!myKeys.includes("club_members")) myKeys.push("club_members");
+    if (user.role === "LEADER") return PG;
+
+    const rawPages =
+      user.role === "LEADER2" && (!user.pages || user.pages.length === 0)
+        ? Object.keys(PAGE_MAP).filter((p) => p !== "USERS")
+        : (user.pages || []).filter((p) => p !== "USERS");
+
+    const keys = new Set<AdminTabKey>(["profile"]);
+    for (const p of rawPages) {
+      if (p === "MEMBERSHIPS") {
+        keys.add("club_members");
+        keys.add("family_members");
+      } else {
+        const mapped = PAGE_MAP[p];
+        if (mapped && mapped !== "users") keys.add(mapped);
       }
-      if (myKeys.includes("families") || myKeys.includes("club_members")) {
-        if (!myKeys.includes("family_members")) myKeys.push("family_members");
-      }
+      if (p === "CLUBS") keys.add("club_members");
+      if (p === "FAMILIES") keys.add("family_members");
     }
-    return PG.filter(([k]) => myKeys.includes(k));
+    return PG.filter(([k]) => keys.has(k));
   }, [user]);
+
+  const canViewRegs = useMemo(
+    () => allowedPages.some(([k]) => k === "reqs"),
+    [allowedPages],
+  );
 
   const activeTab: AdminTabKey = useMemo(() => {
     if (allowedPages.some(([k]) => k === tab)) return tab;
@@ -205,6 +221,27 @@ export default function AdminDashboard({
       loadTabData();
     }
   }, [user, loadTabData]);
+
+  useEffect(() => {
+    if (!initialUser && ssrFallback) {
+      Promise.all([
+        adminApi<{ user: AdminUser } | AdminUser>("/me").catch(() => null),
+        collegesMeta.length === 0
+          ? adminApi<{ colleges: { id: string; name: string }[] }>("/meta").catch(() => null)
+          : Promise.resolve(null),
+      ])
+        .then(([meRes, metaRes]) => {
+          if (meRes) {
+            const u = "user" in meRes ? meRes.user : meRes;
+            if (u) setUser(u);
+          }
+          if (metaRes?.colleges) {
+            setCollegesMeta(metaRes.colleges);
+          }
+        })
+        .finally(() => setCheckingSession(false));
+    }
+  }, [initialUser, ssrFallback, collegesMeta.length]);
 
   // Background owners prefetch
   useEffect(() => {
@@ -355,6 +392,19 @@ export default function AdminDashboard({
   }, [evRegs, regSearch, regStatusFilter]);
 
   /* ── 1. شاشة تسجيل الدخول ── */
+  if (checkingSession) {
+    return (
+      <div className="view" data-view="admin" id="view-admin">
+        <div className="pg">
+          <div className="page-loader">
+            <span className="spinner lg" />
+            <span className="mu sm">جاري التحقق من الجلسة...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="view" data-view="admin" id="view-admin">
@@ -417,7 +467,9 @@ export default function AdminDashboard({
               key={a.id}
               type="button"
               className="cd rw ec"
+              style={!canViewRegs ? { cursor: "default" } : undefined}
               onClick={() => {
+                if (!canViewRegs) return;
                 setSelectedEventId(a.id);
                 setRegSearch("");
                 setRegStatusFilter("");
@@ -739,9 +791,9 @@ export default function AdminDashboard({
                     </div>
                   </div>
                   <h3 style={{ margin: "18px 0 8px", fontWeight: 700 }}>
-                    أحداثك والمسجلون فيها (اضغط على حدث)
+                    {canViewRegs ? "أحداثك والمسجلون فيها (اضغط على حدث)" : "أحداثك"}
                   </h3>
-                  {renderEventCards(events)}
+                  {renderEventCards(events.filter((e) => e.canManage !== false))}
                 </>
               ) : activeTab === "events" ? (
                 /* ─── إدارة الأحداث ─── */
@@ -817,12 +869,14 @@ export default function AdminDashboard({
                                 <td className="ac">
                                   {a.canManage !== false ? (
                                     <>
-                                      <button
-                                        type="button"
-                                        onClick={() => setSelectedEventId(a.id)}
-                                      >
-                                        المسجلون
-                                      </button>
+                                      {canViewRegs && (
+                                        <button
+                                          type="button"
+                                          onClick={() => setSelectedEventId(a.id)}
+                                        >
+                                          المسجلون
+                                        </button>
+                                      )}
                                       <button type="button" onClick={() => openEventModal(a)}>
                                         تعديل
                                       </button>
@@ -957,17 +1011,17 @@ export default function AdminDashboard({
                                   <td>{g.organizer?.name}</td>
                                   <td>{g.supervisor}</td>
                                   <td className="ac">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setMbGroupFilter(g.id);
-                                        setTab(type === "CLUB" ? "club_members" : "family_members");
-                                      }}
-                                    >
-                                      الأعضاء ({g.memberCount || 0})
-                                    </button>
-                                    {g.canManage !== false && (
+                                    {g.canManage !== false ? (
                                       <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setMbGroupFilter(g.id);
+                                            setTab(type === "CLUB" ? "club_members" : "family_members");
+                                          }}
+                                        >
+                                          الأعضاء ({g.memberCount || 0})
+                                        </button>
                                         <button
                                           type="button"
                                           onClick={() => openGroupModal(type, g)}
@@ -987,6 +1041,8 @@ export default function AdminDashboard({
                                           حذف
                                         </button>
                                       </>
+                                    ) : (
+                                      <span className="mu sm">عرض فقط</span>
                                     )}
                                   </td>
                                 </tr>
@@ -1031,6 +1087,7 @@ export default function AdminDashboard({
                   const entityTitle = isClub ? "عضويات الأندية الطلابية" : "عضويات الأسر الطلابية";
                   const entitySingular = isClub ? "نادي" : "أسرة";
                   const entityPlural = isClub ? "الأندية" : "الأسر";
+                  const manageableGroups = groups.filter((g) => g.canManage !== false);
 
                   return (
                     <>
@@ -1059,7 +1116,7 @@ export default function AdminDashboard({
                           onChange={(e) => setMbGroupFilter(e.target.value)}
                         >
                           <option value="">— كل {entityPlural} الطلابية —</option>
-                          {groups.map((g) => (
+                          {manageableGroups.map((g) => (
                             <option key={g.id} value={g.id}>
                               {entitySingular}: {g.name}
                             </option>
@@ -1350,6 +1407,12 @@ export default function AdminDashboard({
                                 <b>
                                   {u.title} {u.name}
                                 </b>
+                                {u.active === false && (
+                                  <>
+                                    {" "}
+                                    <span className="bd cl">معطّل</span>
+                                  </>
+                                )}
                               </td>
                               <td dir="ltr" className="sm">
                                 {u.username}
@@ -1426,8 +1489,8 @@ export default function AdminDashboard({
                 /* ─── الملف الشخصي ─── */
                 (() => {
                   const roleName = ROLES[user.role] || user.role;
-                  const myPages = (user.pages || [])
-                    .map((p) => PAGE_MAP[p] || (p.toLowerCase() as AdminTabKey))
+                  const myPages = allowedPages
+                    .map(([k]) => k)
                     .filter((p) => p !== "profile");
 
                   return (
@@ -1656,8 +1719,8 @@ export default function AdminDashboard({
       {modal?.type === "manual_member" && (
         <ManualMemberModal
           type={modal.memberType}
-          groups={groups}
-          colleges={initialColleges}
+          groups={groups.filter((g) => g.canManage !== false)}
+          colleges={collegesMeta}
           onSaved={loadTabData}
           onClose={() => setModal(null)}
         />
@@ -1665,7 +1728,7 @@ export default function AdminDashboard({
       {modal?.type === "export_members" && (
         <MembershipExportModal
           type={modal.memberType}
-          groups={groups}
+          groups={groups.filter((g) => g.canManage !== false)}
           defaultGroupId={mbGroupFilter}
           defaultStatus={mbStatusFilter}
           onClose={() => setModal(null)}

@@ -669,17 +669,20 @@ export function UserFormModal({
 
   const initScopes = (editingUser?.scopes || []).map((s) => `${s.kind}:${s.id}`);
   const defPages: AdminTabKey[] = ["dash", "events", "news", "clubs", "families", "club_members", "reqs"];
-  const initPages: AdminTabKey[] = editingUser?.pages?.length
-    ? Array.from(
-        new Set(
-          editingUser.pages
-            .map((p) => PAGE_MAP[p])
-            .filter((p): p is AdminTabKey => !!p && p !== "family_members" && p !== "users" && p !== "profile"),
-        ),
-      )
-    : editingUser
-      ? []
-      : defPages;
+  const initPages: AdminTabKey[] = editingUser
+    ? editingUser.role === "LEADER2" && (!editingUser.pages || editingUser.pages.length === 0)
+      ? allPages.map(([k]) => k)
+      : Array.from(
+          new Set(
+            (editingUser.pages || [])
+              .map((p) => PAGE_MAP[p])
+              .filter(
+                (p): p is AdminTabKey =>
+                  !!p && p !== "family_members" && p !== "users" && p !== "profile",
+              ),
+          ),
+        )
+    : defPages;
 
   const [title, setTitle] = useState(editingUser?.title || "د.");
   const [name, setName] = useState(editingUser?.name || "");
@@ -688,6 +691,7 @@ export function UserFormModal({
   const [role, setRole] = useState<"LEADER" | "LEADER2" | "ADMIN">(
     editingUser?.role || "LEADER2",
   );
+  const [active, setActive] = useState<boolean>(editingUser?.active ?? true);
   const [selectedScopes, setSelectedScopes] = useState<string[]>(initScopes);
   const [selectedPages, setSelectedPages] = useState<AdminTabKey[]>(initPages);
   const [errors, setErrors] = useState<string[]>([]);
@@ -727,6 +731,7 @@ export function UserFormModal({
       name: name.trim(),
       username: username.trim().toLowerCase(),
       role,
+      active,
       scopes,
       pages,
     };
@@ -801,6 +806,15 @@ export function UserFormModal({
             <option value="LEADER2">مسؤول (عام أو على كلية معينة)</option>
             <option value="ADMIN">مشرف (تحدد له الصلاحيات والصفحات بدقة)</option>
           </select>
+        </label>
+
+        <label className="op" style={{ marginTop: 4 }}>
+          <input
+            type="checkbox"
+            checked={active}
+            onChange={(e) => setActive(e.target.checked)}
+          />{" "}
+          حساب مفعّل (يمكنه تسجيل الدخول)
         </label>
 
         {role !== "LEADER" && (

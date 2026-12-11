@@ -25,6 +25,7 @@ export type AdminUser = {
   fullName: string;
   username: string;
   role: "LEADER" | "LEADER2" | "ADMIN";
+  active?: boolean;
   pages: string[];
   global: boolean;
   scopes: AdminScope[];

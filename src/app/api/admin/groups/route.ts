@@ -11,9 +11,12 @@ import { groupInput } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
 
-// الأندية محتاجة صفحة CLUBS، والأسر محتاجة صفحة FAMILIES
+// الأندية محتاجة صفحة CLUBS أو MEMBERSHIPS، والأسر محتاجة صفحة FAMILIES أو MEMBERSHIPS
 const typePage = { CLUB: Page.CLUBS, FAMILY: Page.FAMILIES } as const;
-const allowedTypes = (u: AuthUser) => (["CLUB", "FAMILY"] as const).filter((t) => canPage(u, typePage[t]));
+const allowedTypes = (u: AuthUser) =>
+  (["CLUB", "FAMILY"] as const).filter(
+    (t) => canPage(u, typePage[t]) || canPage(u, Page.MEMBERSHIPS),
+  );
 
 export const GET = handle(async (req) => {
   const user = await requireUser(req);

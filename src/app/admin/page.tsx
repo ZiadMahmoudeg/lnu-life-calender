@@ -14,22 +14,33 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  let initialUser: AdminUser | null = null;
+  let colleges: { id: string; name: string }[] = [];
+  let ssrFallback = false;
 
-  const [authUser, meta] = await Promise.all([
-    getUserFromToken(token),
-    getCachedMeta(),
-  ]);
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(COOKIE_NAME)?.value;
 
-  const initialUser: AdminUser | null = authUser
-    ? ((await buildMe(authUser)) as AdminUser)
-    : null;
+    const [authUser, meta] = await Promise.all([
+      token ? getUserFromToken(token).catch(() => { ssrFallback = true; return null; }) : Promise.resolve(null),
+      getCachedMeta().catch(() => ({ colleges: [] as { id: string; name: string }[] })),
+    ]);
+
+    colleges = meta.colleges;
+    if (authUser) {
+      initialUser = (await buildMe(authUser)) as AdminUser;
+    }
+  } catch (err) {
+    console.error("AdminPage SSR warning:", err);
+    ssrFallback = true;
+  }
 
   return (
     <AdminDashboard
       initialUser={initialUser}
-      initialColleges={meta.colleges}
+      initialColleges={colleges}
+      ssrFallback={ssrFallback}
     />
   );
 }

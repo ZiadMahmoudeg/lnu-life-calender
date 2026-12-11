@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ClubMemberRole, GroupType, ManagerScope, Page, RegStatus } from "@/generated/prisma/enums";
-import { requirePage } from "@/lib/auth";
+import { canPage, requirePage } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { ApiError, handle, ok, parseBody, qs } from "@/lib/http";
@@ -15,6 +15,13 @@ export const GET = handle(async (req) => {
   const groupId = params.groupId as string | undefined;
   const status = params.status as RegStatus | undefined;
   const type = params.type as GroupType | undefined;
+
+  if (type === "CLUB" && !canPage(user, Page.MEMBERSHIPS) && !canPage(user, Page.CLUBS)) {
+    throw new ApiError(403, "FORBIDDEN", "ليس لديك صلاحية على عضويات الأندية");
+  }
+  if (type === "FAMILY" && !canPage(user, Page.MEMBERSHIPS) && !canPage(user, Page.FAMILIES)) {
+    throw new ApiError(403, "FORBIDDEN", "ليس لديك صلاحية على عضويات الأسر");
+  }
 
   const groupFilter = ownerWhere(user);
   const where: Record<string, unknown> = {};

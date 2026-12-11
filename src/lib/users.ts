@@ -21,8 +21,15 @@ export function pagesFor(role: Role, pages?: Page[]): Page[] {
 
 function scopeInfo(s: UserRow["scopes"][number]) {
   if (s.office) return { kind: "office" as const, id: s.office.id, name: s.office.name };
-  if (s.program) return { kind: "program" as const, id: s.program.id, name: `برنامج ${s.program.name} - كلية ${s.program.college.name}` };
-  return { kind: "college" as const, id: s.college!.id, name: `كلية ${s.college!.name}` };
+  if (s.program) {
+    return {
+      kind: "program" as const,
+      id: s.program.id,
+      name: `برنامج ${s.program.name} - كلية ${s.program.college?.name ?? ""}`,
+    };
+  }
+  if (s.college) return { kind: "college" as const, id: s.college.id, name: `كلية ${s.college.name}` };
+  return null;
 }
 
 // مفيش passwordHash ولا أي بيانات حساسة هنا
@@ -34,8 +41,9 @@ export const serializeUser = (u: UserRow) => ({
   username: u.username,
   role: u.role,
   active: u.active,
+  global: u.role === "LEADER" || (u.role === "LEADER2" && u.scopes.length === 0),
   pages: u.role === "LEADER" ? Object.values(Page) : u.pages.filter((p) => p !== Page.USERS),
-  scopes: u.scopes.map(scopeInfo),
+  scopes: u.scopes.map(scopeInfo).filter((x): x is NonNullable<typeof x> => x !== null),
   createdAt: u.createdAt.toISOString(),
 });
 
